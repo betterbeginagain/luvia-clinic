@@ -13,11 +13,48 @@ import {
   Eye,
   EyeOff,
   Lock,
+  Mic,
+  MicOff,
   PauseCircle,
   RotateCcw,
   Send,
   Sparkles,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
+import { speakClientText, stopSpeaking } from "@/lib/voice";
+
+/** Minimal local Web Speech Recognition typings for strict TS compilation. */
+interface SpeechRecognitionResultLike {
+  readonly isFinal: boolean;
+  readonly 0: { readonly transcript: string };
+}
+
+interface SpeechRecognitionEventLike {
+  readonly results: ArrayLike<SpeechRecognitionResultLike>;
+}
+
+interface SpeechRecognitionLike {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: ((event: { error: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
+type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+
+function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
+  if (typeof window === "undefined") return null;
+  const win = window as unknown as {
+    SpeechRecognition?: SpeechRecognitionCtor;
+    webkitSpeechRecognition?: SpeechRecognitionCtor;
+  };
+  return win.SpeechRecognition ?? win.webkitSpeechRecognition ?? null;
+}
 import type {
   AITurnResponse,
   AppointmentSlot,
@@ -105,6 +142,10 @@ export function SessionRoomView({
   const [showEmotionalHint, setShowEmotionalHint] = useState(false);
   const [showMemory, setShowMemory] = useState(false);
   const [debriefExpanded, setDebriefExpanded] = useState(false);
+  const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [mouthOpen, setMouthOpen] = useState(0);
+  const [isListening, setIsListening] = useState(false);
 
   const [draft, setDraft] = useState("");
   const [isSending, setIsSending] = useState(false);
@@ -112,6 +153,111 @@ export function SessionRoomView({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const transcriptEndRef = useRef<HTMLDivElement | null>(null);
+  const stopSpeechRef = useRef<(() => void) | null>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+
+  // Tear down voice synthesis and mic recognition cleanly on unmount
+  useEffect(() => {
+    return () => {
+      stopSpeechRef.current?.();
+      stopSpeaking();
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // Ignore teardown errors.
+      }
+    };
+  }, []);
+
+  const cancelActiveSpeech = () => {
+    stopSpeechRef.current?.();
+    stopSpeechRef.current = null;
+    stopSpeaking();
+    setIsSpeaking(false);
+    setMouthOpen(0);
+  };
+
+  const speakReply = (replyText: string) => {
+    if (!voiceEnabled) return;
+    cancelActiveSpeech();
+    stopSpeechRef.current = speakClientText(replyText, {
+      clientSlug: client.slug,
+      onStart: () => setIsSpeaking(true),
+      onBoundary: (openness) => setMouthOpen(openness),
+      onEnd: () => {
+        setIsSpeaking(false);
+        setMouthOpen(0);
+      },
+    });
+  };
+
+  const handleToggleVoice = () => {
+    setVoiceEnabled((prev) => {
+      const next = !prev;
+      if (!next) {
+        cancelActiveSpeech();
+      }
+      return next;
+    });
+  };
+
+  const handleToggleMic = () => {
+    if (isListening) {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // Ignore stop errors.
+      }
+      setIsListening(false);
+      return;
+    }
+
+    const Ctor = getSpeechRecognitionCtor();
+    if (!Ctor) {
+      setErrorMessage("Voice input isn't supported in this browser.");
+      return;
+    }
+
+    cancelActiveSpeech();
+    setErrorMessage(null);
+
+    const recognition = new Ctor();
+    recognition.lang = "en-US";
+    recognition.interimResults = true;
+    recognition.continuous = false;
+
+    const baseDraft = draft.trim();
+    recognition.onresult = (event) => {
+      let spoken = "";
+      for (let i = 0; i < event.results.length; i += 1) {
+        spoken += event.results[i][0].transcript;
+      }
+      const combined = baseDraft ? `${baseDraft} ${spoken.trim()}` : spoken.trim();
+      setDraft(combined);
+    };
+
+    recognition.onerror = (event) => {
+      setIsListening(false);
+      if (event.error === "not-allowed") {
+        setErrorMessage("Microphone permission denied.");
+      } else if (event.error !== "aborted" && event.error !== "no-speech") {
+        setErrorMessage("Could not capture audio. Try again.");
+      }
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+    };
+
+    recognitionRef.current = recognition;
+    try {
+      recognition.start();
+      setIsListening(true);
+    } catch {
+      setIsListening(false);
+      setErrorMessage("Could not start microphone.");
+    }
+  };
 
   useEffect(() => {
     const mergedAppointments = applyLocalOverridesToAppointments(allAppointments);
@@ -247,6 +393,15 @@ export function SessionRoomView({
     const content = (textOverride ?? draft).trim();
     if (!content || isSending || status === "completed") return;
 
+    if (isListening) {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // Ignore.
+      }
+      setIsListening(false);
+    }
+    cancelActiveSpeech();
     setErrorMessage(null);
     const therapistMessage: ChatMessage = {
       id: `msg-t-${Date.now()}`,
@@ -311,6 +466,7 @@ export function SessionRoomView({
       setTrustScore(turn.newTrustScore);
       setEmotionalState(turn.emotionalState);
       setUnlockedTier(turn.unlockedTier);
+      speakReply(turn.reply);
     } catch (error) {
       setErrorMessage(
         error instanceof Error ? error.message : "Failed to send message."
@@ -322,6 +478,7 @@ export function SessionRoomView({
 
   const handleEndSession = async () => {
     if (isSummarizing || status === "completed") return;
+    cancelActiveSpeech();
     setErrorMessage(null);
     setIsSummarizing(true);
     setTimerRunning(false);
@@ -373,6 +530,7 @@ export function SessionRoomView({
   };
 
   const handleRestartSession = () => {
+    cancelActiveSpeech();
     clearSessionState(appointment.id);
     saveCalendarOverride(appointment.id, { baseStatus: "scheduled" });
     const inheritedTrust =
@@ -489,6 +647,25 @@ export function SessionRoomView({
 
           <button
             type="button"
+            onClick={handleToggleVoice}
+            aria-pressed={voiceEnabled}
+            className={`focus-ring inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition-colors ${
+              voiceEnabled
+                ? "border-sage-300 bg-sage-50 text-sage-700"
+                : "border-border bg-canvas text-ink-secondary hover:bg-surface-muted"
+            }`}
+            title={voiceEnabled ? "Mute client voice" : "Enable client voice"}
+          >
+            {voiceEnabled ? (
+              <Volume2 className="h-3.5 w-3.5" />
+            ) : (
+              <VolumeX className="h-3.5 w-3.5" />
+            )}
+            <span className="hidden sm:inline">Voice</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setShowMemory((v) => !v)}
             aria-pressed={showMemory}
             className={`focus-ring inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition-colors ${
@@ -586,6 +763,8 @@ export function SessionRoomView({
             emotionalState={emotionalState}
             showHint={showEmotionalHint}
             isThinking={isSending}
+            isSpeaking={isSpeaking}
+            mouthOpen={mouthOpen}
           />
 
           {(showEmotionalHint || status === "completed") && (
@@ -690,11 +869,35 @@ export function SessionRoomView({
                 <PauseCircle className="h-4 w-4" />
               </button>
 
+              <button
+                type="button"
+                onClick={handleToggleMic}
+                disabled={isSending}
+                aria-pressed={isListening}
+                className={`focus-ring inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors disabled:opacity-50 ${
+                  isListening
+                    ? "border-terracotta-200 bg-terracotta-50 text-terracotta-600 ring-2 ring-terracotta-200/80 animate-pulse"
+                    : "border-border bg-canvas text-ink-secondary hover:border-sage-300 hover:bg-sage-50 hover:text-sage-700"
+                }`}
+                title={isListening ? "Stop listening" : "Push to talk"}
+                aria-label={isListening ? "Stop listening" : "Push to talk"}
+              >
+                {isListening ? (
+                  <MicOff className="h-4 w-4" />
+                ) : (
+                  <Mic className="h-4 w-4" />
+                )}
+              </button>
+
               <input
                 type="text"
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
-                placeholder={`Speak to ${client.name}...`}
+                placeholder={
+                  isListening
+                    ? "Listening..."
+                    : `Speak to ${client.name}...`
+                }
                 disabled={isSending}
                 className="focus-ring h-10 flex-1 rounded-xl border border-border bg-canvas px-3.5 text-sm text-ink placeholder:text-ink-muted disabled:opacity-60"
               />

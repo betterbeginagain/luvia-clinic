@@ -23,8 +23,24 @@
     animation: breathe-calm 5.2s ease-in-out infinite;
   }
 
+  .animate-breathe-guarded {
+    animation: breathe-tense 3.4s ease-in-out infinite;
+  }
+
   .animate-breathe-tense {
-    animation: breathe-tense 2.8s ease-in-out infinite;
+    animation: breathe-tense 2.2s ease-in-out infinite;
+  }
+
+  .animate-breathe-distressed {
+    animation: breathe-distressed 1.75s ease-in-out infinite;
+  }
+
+  .animate-head-sway {
+    animation: head-sway 7.5s ease-in-out infinite;
+  }
+
+  .animate-voice-ring {
+    animation: voice-ring 1.6s ease-out infinite;
   }
 }
 
@@ -44,6 +60,37 @@
     transform: translateY(0px);
   }
   50% {
-    transform: translateY(-1.2px);
+    transform: translateY(-1.8px);
+  }
+}
+
+@keyframes breathe-distressed {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  45% {
+    transform: translateY(-2.8px);
+  }
+}
+
+@keyframes head-sway {
+  0%,
+  100% {
+    transform: rotate(-0.8deg) translateX(0px);
+  }
+  50% {
+    transform: rotate(0.9deg) translateX(1.2px);
+  }
+}
+
+@keyframes voice-ring {
+  0% {
+    transform: scale(0.98);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(1.06);
+    opacity: 0;
   }
 }

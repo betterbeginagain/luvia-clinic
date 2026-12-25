@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import type { ClientPersona, EmotionalState } from "@/types/clinic";
 import { Badge } from "@/components/ui/Badge";
 
@@ -40,7 +41,7 @@ const EXPRESSIONS: Record<EmotionalState, AvatarExpression> = {
     eyeGazeY: 1,
     eyelidHeight: 4,
     mouthPath: "M136 174 Q150 172 164 174",
-    breathingClass: "animate-breathe-tense",
+    breathingClass: "animate-breathe-guarded",
     showTensionLines: false,
     showWarmGlow: false,
     showDistressTear: false,
@@ -120,7 +121,7 @@ const EXPRESSIONS: Record<EmotionalState, AvatarExpression> = {
     eyeGazeY: 3,
     eyelidHeight: 5,
     mouthPath: "M135 178 Q150 168 165 178",
-    breathingClass: "animate-breathe-tense",
+    breathingClass: "animate-breathe-distressed",
     showTensionLines: true,
     showWarmGlow: false,
     showDistressTear: true,
@@ -132,6 +133,8 @@ interface ClientAvatar2DProps {
   emotionalState: EmotionalState;
   showHint: boolean;
   isThinking?: boolean;
+  isSpeaking?: boolean;
+  mouthOpen?: number;
 }
 
 export function ClientAvatar2D({
@@ -139,9 +142,50 @@ export function ClientAvatar2D({
   emotionalState,
   showHint,
   isThinking = false,
+  isSpeaking = false,
+  mouthOpen = 0,
 }: ClientAvatar2DProps) {
+  const [isBlinking, setIsBlinking] = useState(false);
+
+  // Subtle automatic natural blinking every 3–6 seconds
+  useEffect(() => {
+    let blinkTimeout: number | null = null;
+    let nextTimer: number | null = null;
+
+    const scheduleBlink = () => {
+      const delay = 3000 + Math.random() * 3200;
+      nextTimer = window.setTimeout(() => {
+        setIsBlinking(true);
+        blinkTimeout = window.setTimeout(() => {
+          setIsBlinking(false);
+          scheduleBlink();
+        }, 135);
+      }, delay);
+    };
+
+    scheduleBlink();
+
+    return () => {
+      if (nextTimer !== null) window.clearTimeout(nextTimer);
+      if (blinkTimeout !== null) window.clearTimeout(blinkTimeout);
+    };
+  }, []);
+
   const expr = EXPRESSIONS[emotionalState];
   const isNethmi = client.slug === "nethmi";
+
+  // Thinking gaze gently lowers while waiting for response
+  const effectiveHeadTransform = isThinking
+    ? "translate(1.5px, 5px) rotate(-2.8deg)"
+    : expr.headTransform;
+  const effectiveGazeX = isThinking ? 1.8 : expr.eyeGazeX;
+  const effectiveGazeY = isThinking ? 3.4 : expr.eyeGazeY;
+  const effectiveEyelidHeight = isBlinking
+    ? 16
+    : isThinking
+    ? Math.max(expr.eyelidHeight, 5)
+    : expr.eyelidHeight;
+  const safeMouthOpen = isSpeaking ? Math.max(0.08, Math.min(1, mouthOpen)) : 0;
 
   // Client-distinctive palette while staying cohesive with Luvia Clinic's warm neutrals.
   const skinTone = isNethmi ? "#D9AD8B" : "#E1BA9B";
@@ -178,6 +222,20 @@ export function ClientAvatar2D({
             fill={expr.halo}
             className="transition-all duration-700"
           />
+          {/* Subtle animated voice halo ring while speaking */}
+          {isSpeaking && (
+            <circle
+              cx="150"
+              cy="132"
+              r="108"
+              fill="none"
+              stroke={isNethmi ? "#5A7D6C" : "#526675"}
+              strokeWidth="2.5"
+              className="animate-voice-ring"
+              style={{ transformOrigin: "150px 132px" }}
+            />
+          )}
+
           {expr.showWarmGlow && (
             <circle
               cx="150"
@@ -259,14 +317,18 @@ export function ClientAvatar2D({
             />
           </g>
 
-          {/* Head group */}
+          {/* Head group with gentle idle sway + emotional tilt */}
           <g
-            style={{
-              transform: expr.headTransform,
-              transformOrigin: "150px 145px",
-              transition: "transform 550ms ease-out",
-            }}
+            className={isThinking ? "" : "animate-head-sway"}
+            style={{ transformOrigin: "150px 205px" }}
           >
+            <g
+              style={{
+                transform: effectiveHeadTransform,
+                transformOrigin: "150px 145px",
+                transition: "transform 550ms ease-out",
+              }}
+            >
             {/* Back hair layer for Nethmi */}
             {isNethmi && (
               <path
@@ -363,8 +425,8 @@ export function ClientAvatar2D({
               {/* Pupils with expressive gaze shift */}
               <g
                 style={{
-                  transform: `translate(${expr.eyeGazeX}px, ${expr.eyeGazeY}px)`,
-                  transition: "transform 450ms ease",
+                  transform: `translate(${effectiveGazeX}px, ${effectiveGazeY}px)`,
+                  transition: "transform 420ms ease",
                 }}
               >
                 <circle cx="122" cy="136" r="4.5" fill="#2A2421" />
@@ -373,24 +435,28 @@ export function ClientAvatar2D({
                 <circle cx="179.5" cy="134.5" r="1.4" fill="#FFFFFF" opacity="0.85" />
               </g>
 
-              {/* Upper eyelids conveying composure or heaviness */}
+              {/* Upper eyelids conveying composure, blinking, or heaviness */}
               <rect
                 x="110"
                 y="128"
                 width="24"
-                height={expr.eyelidHeight}
+                height={effectiveEyelidHeight}
                 rx="2"
                 fill={skinTone}
-                style={{ transition: "height 400ms ease" }}
+                style={{
+                  transition: isBlinking ? "height 75ms ease-in" : "height 190ms ease-out",
+                }}
               />
               <rect
                 x="166"
                 y="128"
                 width="24"
-                height={expr.eyelidHeight}
+                height={effectiveEyelidHeight}
                 rx="2"
                 fill={skinTone}
-                style={{ transition: "height 400ms ease" }}
+                style={{
+                  transition: isBlinking ? "height 75ms ease-in" : "height 190ms ease-out",
+                }}
               />
 
               {/* Lash / upper lid contour */}
@@ -434,23 +500,56 @@ export function ClientAvatar2D({
               fill="none"
             />
 
-            {/* Mouth */}
-            <path
-              d={expr.mouthPath}
-              stroke={lipColor}
-              strokeWidth="2.8"
-              strokeLinecap="round"
-              fill="none"
-              style={{ transition: "d 400ms ease" }}
-            />
+            {/* Mouth with live word-boundary lip-sync */}
+            {safeMouthOpen > 0.05 ? (
+              <g>
+                <ellipse
+                  cx="150"
+                  cy="174.5"
+                  rx={10 + safeMouthOpen * 4.5}
+                  ry={2.2 + safeMouthOpen * 6.8}
+                  fill="#4A2B26"
+                  stroke={lipColor}
+                  strokeWidth="2.1"
+                  style={{ transition: "rx 80ms ease-out, ry 80ms ease-out" }}
+                />
+                {safeMouthOpen > 0.35 && (
+                  <path
+                    d={`M ${142 - safeMouthOpen * 2} ${173 - safeMouthOpen * 1.4} Q 150 ${171.5 - safeMouthOpen * 1.2} ${158 + safeMouthOpen * 2} ${173 - safeMouthOpen * 1.4}`}
+                    stroke="#F4EFEA"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    fill="none"
+                    opacity="0.8"
+                  />
+                )}
+              </g>
+            ) : (
+              <path
+                d={isThinking ? "M138 174 Q150 173 162 174" : expr.mouthPath}
+                stroke={lipColor}
+                strokeWidth="2.8"
+                strokeLinecap="round"
+                fill="none"
+                style={{ transition: "d 360ms ease" }}
+              />
+            )}
+            </g>
           </g>
         </svg>
 
-        {/* Subtle thinking indicator */}
+        {/* Minimal speaking/thinking pill */}
         {isThinking && (
           <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-border bg-surface/90 px-3 py-1 text-[11px] font-medium text-ink-secondary shadow-sm backdrop-blur-sm">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sage-500" />
-            Reflecting...
+            Thinking...
+          </div>
+        )}
+        {!isThinking && isSpeaking && (
+          <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full border border-sage-200 bg-surface/90 px-3 py-1.5 shadow-sm backdrop-blur-sm">
+            <span className="h-2.5 w-0.5 animate-pulse rounded-full bg-sage-500" />
+            <span className="h-3.5 w-0.5 animate-pulse rounded-full bg-sage-600 [animation-delay:120ms]" />
+            <span className="h-2 w-0.5 animate-pulse rounded-full bg-sage-500 [animation-delay:240ms]" />
           </div>
         )}
       </div>
