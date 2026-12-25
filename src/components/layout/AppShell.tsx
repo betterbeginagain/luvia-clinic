@@ -64,7 +64,7 @@ export function AppShell({ children }: AppShellProps) {
               Seed Data Mode
             </span>
             <span className="rounded-full border border-sage-200 bg-sage-50 px-3 py-1 text-[11px] font-semibold text-sage-700">
-              AI Chat Not Active Yet (M2)
+              Milestone 2 · Session Room Active
             </span>
           </div>
         </header>

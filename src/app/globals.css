@@ -18,4 +18,32 @@
   .focus-ring {
     @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-sage-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas;
   }
+
+  .animate-breathe-calm {
+    animation: breathe-calm 5.2s ease-in-out infinite;
+  }
+
+  .animate-breathe-tense {
+    animation: breathe-tense 2.8s ease-in-out infinite;
+  }
+}
+
+@keyframes breathe-calm {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+@keyframes breathe-tense {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-1.2px);
+  }
 }

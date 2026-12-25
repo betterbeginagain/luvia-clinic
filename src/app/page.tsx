@@ -35,7 +35,7 @@ const MILESTONE_STATUS = [
     title: "Therapy Session Room & AI Contract",
     description:
       "Expressive 2D avatar states, structured JSON client turns, and cross-session memory.",
-    active: false,
+    active: true,
   },
   {
     id: "M3",
@@ -66,7 +66,7 @@ export default function HomePage() {
       <PageHeader
         eyebrow="Luvia Clinic • By Pegasus Canopy"
         title="Clinical Readiness Workspace"
-        description="Practice clinical intuition before your first real patient. Milestone 1 establishes the calm app shell, longitudinal client personas, appointment lock logic, and TypeScript data schemas."
+        description="Practice clinical intuition before your first real patient. Milestones 1 & 2 are live with client personas, appointment lock logic, expressive 2D avatars, and cross-session memory."
         action={
           <div className="flex flex-wrap gap-2">
             <Link
@@ -260,7 +260,7 @@ export default function HomePage() {
               return (
                 <Link
                   key={slot.id}
-                  href={`/calendar?client=${client?.slug ?? ""}`}
+                  href={`/session/${slot.id}`}
                   className="focus-ring block rounded-xl border border-border bg-canvas p-3.5 transition-colors hover:border-sage-300 hover:bg-sage-50/40"
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -306,11 +306,11 @@ export default function HomePage() {
               Build Roadmap
             </h2>
             <p className="text-xs text-ink-secondary">
-              Built one milestone at a time — AI chat logic is intentionally
-              deferred to Milestone 2.
+              Built one milestone at a time — Practice Room (M3) and handwritten
+              note uploads (M4) are next.
             </p>
           </div>
-          <Badge variant="sage">Milestone 1 Active</Badge>
+          <Badge variant="sage">Milestone 2 Active</Badge>
         </div>
 
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">

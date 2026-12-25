@@ -10,6 +10,7 @@ import {
   Clock,
   FileText,
   Lock,
+  MessageSquare,
   ShieldCheck,
   Unlock,
 } from "lucide-react";
@@ -192,24 +193,33 @@ export function SlotDetailPanel({
               Session Locked Until Prerequisites Complete
             </button>
           ) : slot.status === "completed" ? (
-            <div className="rounded-xl border border-sage-200 bg-sage-50/50 px-4 py-2.5 text-center text-xs font-semibold text-sage-700">
-              Session completed
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onToggleSchedule(slot.id)}
-              className={`focus-ring flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition-colors ${
-                slot.status === "scheduled"
-                  ? "border border-border-strong bg-canvas text-ink hover:bg-surface-muted"
-                  : "bg-sage-600 text-white hover:bg-sage-700"
-              }`}
+            <Link
+              href={`/session/${slot.id}`}
+              className="focus-ring flex w-full items-center justify-center gap-2 rounded-xl border border-sage-200 bg-sage-50 px-4 py-2.5 text-xs font-semibold text-sage-700 transition-colors hover:bg-sage-100"
             >
-              <CalendarCheck className="h-3.5 w-3.5" />
-              {slot.status === "scheduled"
-                ? "Release Time Slot"
-                : "Reserve This Slot"}
-            </button>
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              View Session Summary &amp; Debrief
+            </Link>
+          ) : (
+            <>
+              <Link
+                href={`/session/${slot.id}`}
+                className="focus-ring flex w-full items-center justify-center gap-2 rounded-xl bg-sage-600 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-sage-700"
+              >
+                <MessageSquare className="h-3.5 w-3.5" />
+                Enter Therapy Session Room
+              </Link>
+              <button
+                type="button"
+                onClick={() => onToggleSchedule(slot.id)}
+                className="focus-ring flex w-full items-center justify-center gap-2 rounded-xl border border-border-strong bg-canvas px-4 py-2 text-xs font-semibold text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink"
+              >
+                <CalendarCheck className="h-3.5 w-3.5" />
+                {slot.status === "scheduled"
+                  ? "Release Time Slot"
+                  : "Reserve This Slot"}
+              </button>
+            </>
           )}
         </div>
 
@@ -221,7 +231,8 @@ export function SlotDetailPanel({
             </p>
             <p className="mt-1 text-[11px] leading-relaxed text-ink-secondary">
               Toggle these flags to verify how Session {slot.sessionNumber + 1}{" "}
-              unlocks. No AI chat or note upload runs in Milestone 1.
+              unlocks (persisted locally for testing cross-session memory). Note
+              upload UI arrives in Milestone 4.
             </p>
             <div className="mt-3 space-y-2">
               <button

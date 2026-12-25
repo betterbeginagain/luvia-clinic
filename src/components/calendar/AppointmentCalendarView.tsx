@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   CalendarCheck,
   CheckCircle2,
@@ -13,6 +13,11 @@ import {
 } from "lucide-react";
 import { CALENDAR_WEEKS, WEEKDAYS } from "@/data/seed";
 import { evaluateAppointments, formatShortDate } from "@/lib/session-logic";
+import {
+  applyLocalOverridesToAppointments,
+  clearCalendarOverrides,
+  saveCalendarOverride,
+} from "@/lib/session-storage";
 import type { AppointmentSlot, ClientPersona } from "@/types/clinic";
 import { Badge } from "@/components/ui/Badge";
 import { AvatarMark } from "@/components/ui/AvatarMark";
@@ -35,6 +40,11 @@ export function AppointmentCalendarView({
 
   const [appointments, setAppointments] =
     useState<AppointmentSlot[]>(initialAppointments);
+
+  // Hydrate persisted completion/note preview flags safely after mount
+  useEffect(() => {
+    setAppointments(applyLocalOverridesToAppointments(initialAppointments));
+  }, [initialAppointments]);
   const [selectedWeek, setSelectedWeek] = useState<number>(1);
   const [clientFilter, setClientFilter] = useState<string>(
     validInitialClient ?? "all"
@@ -97,9 +107,11 @@ export function AppointmentCalendarView({
       prev.map((slot) => {
         if (slot.id !== slotId) return slot;
         if (slot.baseStatus === "scheduled") {
+          saveCalendarOverride(slotId, { baseStatus: "unlocked" });
           return { ...slot, baseStatus: "unlocked" };
         }
         if (slot.baseStatus === "unlocked") {
+          saveCalendarOverride(slotId, { baseStatus: "scheduled" });
           return { ...slot, baseStatus: "scheduled" };
         }
         return slot;
@@ -111,10 +123,12 @@ export function AppointmentCalendarView({
     setAppointments((prev) =>
       prev.map((slot) => {
         if (slot.id !== slotId) return slot;
+        const nextStatus =
+          slot.baseStatus === "completed" ? "scheduled" : "completed";
+        saveCalendarOverride(slotId, { baseStatus: nextStatus });
         return {
           ...slot,
-          baseStatus:
-            slot.baseStatus === "completed" ? "scheduled" : "completed",
+          baseStatus: nextStatus,
         };
       })
     );
@@ -124,12 +138,15 @@ export function AppointmentCalendarView({
     setAppointments((prev) =>
       prev.map((slot) => {
         if (slot.id !== slotId) return slot;
-        return { ...slot, noteCompleted: !slot.noteCompleted };
+        const nextNoteCompleted = !slot.noteCompleted;
+        saveCalendarOverride(slotId, { noteCompleted: nextNoteCompleted });
+        return { ...slot, noteCompleted: nextNoteCompleted };
       })
     );
   };
 
   const handleReset = () => {
+    clearCalendarOverrides();
     setAppointments(initialAppointments);
   };
 

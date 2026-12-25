@@ -341,7 +341,7 @@ export function ClientDossierView({
                 </div>
               </div>
 
-              <div className="shrink-0 sm:text-right">
+              <div className="flex shrink-0 items-center gap-2 sm:text-right">
                 {slot.status === "scheduled" && (
                   <Badge variant="sage">Scheduled</Badge>
                 )}
@@ -356,6 +356,14 @@ export function ClientDossierView({
                     <Lock className="h-3 w-3" />
                     Locked
                   </Badge>
+                )}
+                {slot.isUnlocked && (
+                  <Link
+                    href={`/session/${slot.id}`}
+                    className="focus-ring rounded-lg border border-border bg-canvas px-2.5 py-1 text-[11px] font-semibold text-sage-700 transition-colors hover:border-sage-300 hover:bg-sage-50"
+                  >
+                    Enter Room
+                  </Link>
                 )}
               </div>
             </li>

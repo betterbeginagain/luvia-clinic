@@ -37,15 +37,14 @@ const PRIMARY_NAV: NavItem[] = [
     href: "/calendar",
     icon: CalendarDays,
   },
+  {
+    label: "Session Room",
+    href: "/session",
+    icon: MessageSquare,
+  },
 ];
 
 const UPCOMING_NAV: NavItem[] = [
-  {
-    label: "Session Room",
-    icon: MessageSquare,
-    milestoneBadge: "M2",
-    description: "AI client dialogue & avatar states",
-  },
   {
     label: "Practice Room",
     icon: Compass,
@@ -200,12 +199,12 @@ export function Sidebar({ onNavigate, showCloseButton = false }: SidebarProps) {
         <div className="rounded-xl border border-border bg-canvas p-3.5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-sage-700">
-              Milestone 1
+              Milestone 2
             </span>
             <span className="inline-flex h-2 w-2 rounded-full bg-sage-500" />
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
-            Foundation active: app shell, client roster, calendar lock logic &amp; TypeScript schemas.
+            Session Room active: expressive 2D avatars, structured AI turn API &amp; cross-session summaries.
           </p>
         </div>
       </div>

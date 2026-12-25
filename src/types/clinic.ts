@@ -201,3 +201,57 @@ export interface ClinicOverviewStats {
   lockedSessions: number;
   averageStartingTrust: number;
 }
+
+/** Individual chat turn stored inside the Therapy Session Room (Milestone 2). */
+export interface ChatMessage {
+  id: string;
+  role: "therapist" | "client";
+  content: string;
+  timestamp: string;
+  /** Metadata attached to client turns for debrief & optional hint display. */
+  trustDelta?: number;
+  trustScoreAfter?: number;
+  emotionalState?: EmotionalState;
+  unlockedTier?: DisclosureTierLevel;
+  internalThought?: string;
+}
+
+export interface SessionTurnRequest {
+  appointmentId: string;
+  clientId: string;
+  sessionNumber: number;
+  currentTrustScore: number;
+  currentEmotionalState: EmotionalState;
+  message: string;
+  history: Pick<ChatMessage, "role" | "content">[];
+  priorSummaries: ClinicalSessionSummary[];
+}
+
+export interface SessionSummaryRequest {
+  appointmentId: string;
+  clientId: string;
+  sessionNumber: number;
+  startingTrustScore: number;
+  endingTrustScore: number;
+  endingEmotionalState: EmotionalState;
+  durationSeconds: number;
+  transcript: Pick<ChatMessage, "role" | "content" | "internalThought" | "emotionalState" | "trustDelta">[];
+  priorSummaries: ClinicalSessionSummary[];
+}
+
+/** Local persisted state per appointment (seam for Supabase/Firebase swap). */
+export interface PersistedSessionState {
+  appointmentId: string;
+  clientId: string;
+  sessionNumber: number;
+  messages: ChatMessage[];
+  trustScore: number;
+  emotionalState: EmotionalState;
+  unlockedTier: DisclosureTierLevel;
+  elapsedSeconds: number;
+  status: "in_progress" | "completed";
+  summary: ClinicalSessionSummary | null;
+  providerUsed: "gemini" | "simulated";
+  updatedAt: string;
+}
+
