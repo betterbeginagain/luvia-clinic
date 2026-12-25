@@ -202,12 +202,24 @@ export interface ClinicOverviewStats {
   averageStartingTrust: number;
 }
 
+/** Detected vocal delivery tone from the trainee's live microphone audio. */
+export type VocalTone = "calm" | "warm" | "rushed" | "raised";
+
+export interface VocalToneMetrics {
+  tone: VocalTone;
+  wordsPerMinute: number;
+  avgEnergy: number;
+  pauseCount: number;
+}
+
 /** Individual chat turn stored inside the Therapy Session Room (Milestone 2). */
 export interface ChatMessage {
   id: string;
   role: "therapist" | "client";
   content: string;
   timestamp: string;
+  /** Optional detected delivery tone for spoken trainee turns. */
+  vocalTone?: VocalTone;
   /** Metadata attached to client turns for debrief & optional hint display. */
   trustDelta?: number;
   trustScoreAfter?: number;
@@ -223,6 +235,8 @@ export interface SessionTurnRequest {
   currentTrustScore: number;
   currentEmotionalState: EmotionalState;
   message: string;
+  vocalTone?: VocalTone;
+  vocalMetrics?: VocalToneMetrics;
   history: Pick<ChatMessage, "role" | "content">[];
   priorSummaries: ClinicalSessionSummary[];
 }

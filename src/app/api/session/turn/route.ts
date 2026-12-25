@@ -48,6 +48,8 @@ export async function POST(request: Request) {
     currentEmotionalState:
       body.currentEmotionalState ?? client.defaultEmotionalState,
     message: body.message.trim(),
+    vocalTone: body.vocalTone,
+    vocalMetrics: body.vocalMetrics,
     history: Array.isArray(body.history) ? body.history : [],
     priorSummaries: Array.isArray(body.priorSummaries) ? body.priorSummaries : [],
   };

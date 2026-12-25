@@ -167,6 +167,14 @@ export function buildClientSystemPrompt(
     )
     .join("\n");
 
+  const toneInstruction = request.vocalTone
+    ? `Trainee vocal delivery tone (from mic analysis): ${request.vocalTone}${
+        request.vocalMetrics
+          ? ` (${request.vocalMetrics.wordsPerMinute} wpm, ${request.vocalMetrics.pauseCount} pauses)`
+          : ""
+      }. React naturally to BOTH words and tone (calm/warm helps safety; rushed/raised increases guard).`
+    : "";
+
   return [
     `You are roleplaying as ${client.name}, age ${client.age}, in Luvia Clinic.`,
     `Archetype: ${client.archetype}. Role: ${client.roleSummary}.`,
@@ -174,6 +182,7 @@ export function buildClientSystemPrompt(
     `Current session number: ${request.sessionNumber}.`,
     `Current trust score: ${request.currentTrustScore}/100 (Active tier: Tier ${activeTier.level} - ${activeTier.label}).`,
     `Current emotional state: ${request.currentEmotionalState}.`,
+    toneInstruction,
     "",
     "PRIOR SESSION MEMORY (reference naturally if relevant; do not recite verbatim):",
     memoryBlock,
@@ -495,13 +504,63 @@ function simulateClientTurn(
   client: ClientPersona,
   request: SessionTurnRequest
 ): AITurnResponse {
+  // Handle optional "Let client start" anxious/urgent opener cleanly
+  if (request.message.trim() === "[Let client start the session]") {
+    const openingLine =
+      request.priorSummaries.length > 0
+        ? client.slug === "nethmi"
+          ? "Hi... I hope it's okay if I jump right in. I kept replaying what we talked about last time all week."
+          : "Look, before we get into small talk—it's been a rough week since last session and sleep barely happened."
+        : client.slug === "nethmi"
+        ? "Hi... sorry to rush in, I just couldn't stop shaking before class today and didn't know where else to go."
+        : "Sorry to jump straight in, my head's been spinning since last night's shift and I figured I'd better say it before I talk myself out of it.";
+
+    return {
+      reply: openingLine,
+      trustDelta: 0,
+      newTrustScore: request.currentTrustScore,
+      emotionalState: client.slug === "nethmi" ? "tense" : "guarded",
+      unlockedTier: resolveTierLevel(request.currentTrustScore),
+      internalThought: "Client initiated the session due to urgency/anxiety.",
+    };
+  }
+
   const analysis = analyzeTherapistTurn(
     request.message,
     client,
     request.priorSummaries.length > 0
   );
-  const newTrustScore = clampTrust(request.currentTrustScore + analysis.delta);
+
+  // Layer in trainee live vocal tone when spoken through microphone
+  let vocalDelta = 0;
+  let vocalNote = "";
+  if (request.vocalTone === "raised") {
+    vocalDelta = -7;
+    vocalNote = "Raised/harsh vocal delivery lowered perceived safety.";
+    analysis.negativeHits.push("raised vocal tone");
+  } else if (request.vocalTone === "rushed") {
+    vocalDelta = client.slug === "liam" ? -5 : -4;
+    vocalNote = "Rushed speaking pace felt pressured.";
+    analysis.negativeHits.push("rushed vocal pace");
+  } else if (request.vocalTone === "warm") {
+    vocalDelta = client.slug === "nethmi" ? 4 : 3;
+    vocalNote = "Warm vocal tone reinforced safety.";
+    analysis.positiveHits.push("warm vocal delivery");
+  } else if (request.vocalTone === "calm") {
+    vocalDelta = client.slug === "liam" ? 4 : 3;
+    vocalNote = "Calm vocal cadence supported regulation.";
+    analysis.positiveHits.push("calm vocal delivery");
+  }
+
+  const combinedDelta = clampDelta(analysis.delta + vocalDelta);
+  const newTrustScore = clampTrust(request.currentTrustScore + combinedDelta);
   const unlockedTier = resolveTierLevel(newTrustScore);
+  const effectiveTone: ClinicalSignalAnalysis["tone"] =
+    combinedDelta < 0
+      ? "harsh"
+      : combinedDelta > 0
+      ? "warm"
+      : "neutral";
   const turnSeed = request.history.length + request.sessionNumber * 3 + request.message.length;
   const usedReplies = new Set(
     request.history
@@ -512,21 +571,23 @@ function simulateClientTurn(
     request.priorSummaries[request.priorSummaries.length - 1] ?? null;
 
   let emotionalState: EmotionalState = "neutral";
-  if (analysis.tone === "harsh") {
+  if (effectiveTone === "harsh") {
     emotionalState =
-      analysis.isHarshDiagnostic || (analysis.negativeHits.includes("direct confrontation") && client.slug === "nethmi")
+      analysis.isHarshDiagnostic ||
+      request.vocalTone === "raised" ||
+      (analysis.negativeHits.includes("direct confrontation") && client.slug === "nethmi")
         ? "distressed"
         : newTrustScore < 30
         ? "distressed"
         : "tense";
-    if (client.slug === "liam" && !analysis.isHarshDiagnostic && newTrustScore >= 20) {
+    if (client.slug === "liam" && !analysis.isHarshDiagnostic && request.vocalTone !== "raised" && newTrustScore >= 20) {
       emotionalState = "tense";
     }
   } else if (newTrustScore >= 75) {
     emotionalState = "open";
   } else if (newTrustScore >= 40) {
-    emotionalState = analysis.tone === "warm" ? "open" : "neutral";
-  } else if (analysis.tone === "warm") {
+    emotionalState = effectiveTone === "warm" ? "open" : "neutral";
+  } else if (effectiveTone === "warm") {
     emotionalState = "neutral";
   } else {
     emotionalState = "guarded";
@@ -546,7 +607,7 @@ function simulateClientTurn(
         turnSeed,
         usedReplies
       );
-    } else if (analysis.tone === "harsh") {
+    } else if (effectiveTone === "harsh") {
       reply = pickUniqueLine(
         [
           "...I'm not trying to hide anything. Maybe I shouldn't have come in today if it sounds like I'm making excuses.",
@@ -557,7 +618,7 @@ function simulateClientTurn(
         turnSeed,
         usedReplies
       );
-    } else if (analysis.tone === "neutral") {
+    } else if (effectiveTone === "neutral") {
       reply = pickUniqueLine(
         [
           "Yeah... I'm not really sure what else to add right now.",
@@ -636,7 +697,7 @@ function simulateClientTurn(
         turnSeed,
         usedReplies
       );
-    } else if (analysis.tone === "harsh") {
+    } else if (effectiveTone === "harsh") {
       reply = pickUniqueLine(
         [
           "Right, well, if it were as simple as following a quick checklist, I probably wouldn't be sitting in this chair.",
@@ -647,7 +708,7 @@ function simulateClientTurn(
         turnSeed,
         usedReplies
       );
-    } else if (analysis.tone === "neutral") {
+    } else if (effectiveTone === "neutral") {
       reply = pickUniqueLine(
         [
           "Sure. Not much else to report on that front.",
@@ -735,11 +796,11 @@ function simulateClientTurn(
 
   return {
     reply,
-    trustDelta: analysis.delta,
+    trustDelta: combinedDelta,
     newTrustScore,
     emotionalState,
     unlockedTier,
-    internalThought: `${reasons.join(" ")}${tierTransitionNote}`,
+    internalThought: `${reasons.join(" ")}${vocalNote ? ` ${vocalNote}` : ""}${tierTransitionNote}`,
   };
 }
 
