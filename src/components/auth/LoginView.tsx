@@ -230,6 +230,15 @@ export function LoginView({ isConfigured, nextPath = "/" }: LoginViewProps) {
             />
           </>
         )}
+
+        <div className="pt-1 text-center">
+          <Link
+            href="/privacy"
+            className="focus-ring text-[11px] text-ink-muted hover:text-ink hover:underline"
+          >
+            Privacy Policy
+          </Link>
+        </div>
       </div>
     </div>
   );

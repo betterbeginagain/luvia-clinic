@@ -7,7 +7,15 @@ import {
 } from "@/lib/guest-preview";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 
-const PUBLIC_PREFIXES = ["/login", "/auth", "/api", "/_next", "/favicon.ico"];
+const PUBLIC_PREFIXES = [
+  "/login",
+  "/privacy",
+  "/ads.txt",
+  "/auth",
+  "/api",
+  "/_next",
+  "/favicon.ico",
+];
 
 function isPublicPath(pathname: string): boolean {
   return PUBLIC_PREFIXES.some(

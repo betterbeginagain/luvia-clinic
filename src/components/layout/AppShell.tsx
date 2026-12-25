@@ -40,8 +40,8 @@ export function AppShell({
     return () => window.clearInterval(timer);
   }, [guestPreviewExpiresAt]);
 
-  // Full-screen clean canvas for /login
-  if (pathname === "/login") {
+  // Full-screen clean canvas for public auth/legal pages
+  if (pathname === "/login" || pathname === "/privacy") {
     return <>{children}</>;
   }
 
