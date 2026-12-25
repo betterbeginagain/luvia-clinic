@@ -14,6 +14,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { CLOUD_SYNC_EVENT } from "@/lib/cloud-sync";
 import {
   NOTE_FORMAT_GUIDES,
   REFLECTION_CHECKLIST_PROMPTS,
@@ -95,7 +96,13 @@ export function SessionNotesView({
   };
 
   useEffect(() => {
-    refreshLocalState();
+    const load = () => {
+      setSavedNotes(loadAllSessionNotes());
+      setAppointments(applyLocalOverridesToAppointments(seedAppointments));
+    };
+    load();
+    window.addEventListener(CLOUD_SYNC_EVENT, load);
+    return () => window.removeEventListener(CLOUD_SYNC_EVENT, load);
   }, [seedAppointments]);
 
   const clientMap = useMemo(

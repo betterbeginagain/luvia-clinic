@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
+import { CloudSyncBootstrap } from "@/components/auth/CloudSyncBootstrap";
 import { BrandLogo, Sidebar } from "@/components/layout/Sidebar";
 
 interface AppShellProps {
@@ -9,10 +11,18 @@ interface AppShellProps {
 }
 
 export function AppShell({ children }: AppShellProps) {
+  const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Full-screen clean canvas for /login
+  if (pathname === "/login") {
+    return <>{children}</>;
+  }
 
   return (
     <div className="flex min-h-screen bg-canvas text-ink">
+      <CloudSyncBootstrap />
+
       {/* Desktop sidebar */}
       <div className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex">
         <Sidebar />

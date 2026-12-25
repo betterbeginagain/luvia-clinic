@@ -1,17 +1,20 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   CalendarDays,
   Compass,
   FileText,
   LayoutDashboard,
+  LogOut,
   MessageSquare,
   Users,
   X,
 } from "lucide-react";
 import type { ComponentType } from "react";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 interface NavItem {
   label: string;
@@ -73,6 +76,34 @@ export function BrandLogo() {
 
 export function Sidebar({ onNavigate, showCloseButton = false }: SidebarProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+
+  useEffect(() => {
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) return;
+
+    void supabase.auth.getUser().then(({ data }) => {
+      setUserEmail(data.user?.email ?? null);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUserEmail(session?.user?.email ?? null);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const handleSignOut = async () => {
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) return;
+    await supabase.auth.signOut();
+    onNavigate?.();
+    router.push("/login");
+    router.refresh();
+  };
 
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
@@ -129,6 +160,26 @@ export function Sidebar({ onNavigate, showCloseButton = false }: SidebarProps) {
           })}
         </ul>
       </nav>
+
+      {userEmail && (
+        <div className="flex items-center justify-between gap-2 border-t border-border/80 px-4 py-3">
+          <span
+            className="truncate text-xs text-ink-muted"
+            title={userEmail}
+          >
+            {userEmail}
+          </span>
+          <button
+            type="button"
+            onClick={() => void handleSignOut()}
+            className="focus-ring inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
+            aria-label="Sign out"
+            title="Sign out"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+        </div>
+      )}
     </aside>
   );
 }

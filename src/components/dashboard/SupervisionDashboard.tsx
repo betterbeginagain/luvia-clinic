@@ -26,6 +26,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { CLOUD_SYNC_EVENT } from "@/lib/cloud-sync";
 import { computeNoteStreakDays } from "@/lib/notes-helpers";
 import { evaluateAppointments, formatShortDate } from "@/lib/session-logic";
 import {
@@ -66,11 +67,16 @@ export function SupervisionDashboard({
   const [notes, setNotes] = useState<StoredSessionNote[]>([]);
 
   useEffect(() => {
-    setAppointments(applyLocalOverridesToAppointments(seedAppointments));
-    setSessionStates(loadAllSessionStates());
-    setPracticeSetups(loadAllPracticeSetups());
-    setNotes(loadAllSessionNotes());
-    setHydrated(true);
+    const load = () => {
+      setAppointments(applyLocalOverridesToAppointments(seedAppointments));
+      setSessionStates(loadAllSessionStates());
+      setPracticeSetups(loadAllPracticeSetups());
+      setNotes(loadAllSessionNotes());
+      setHydrated(true);
+    };
+    load();
+    window.addEventListener(CLOUD_SYNC_EVENT, load);
+    return () => window.removeEventListener(CLOUD_SYNC_EVENT, load);
   }, [seedAppointments]);
 
   const evaluated = useMemo(

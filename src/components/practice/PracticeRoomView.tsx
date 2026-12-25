@@ -21,6 +21,7 @@ import {
   evaluatePracticeSetup,
   getDefaultLayoutForClient,
 } from "@/lib/practice-engine";
+import { CLOUD_SYNC_EVENT } from "@/lib/cloud-sync";
 import {
   loadAllPracticeSetups,
   savePracticeSetup,
@@ -66,22 +67,27 @@ export function PracticeRoomView({ clients }: PracticeRoomViewProps) {
   );
   const [isDirtySinceCheck, setIsDirtySinceCheck] = useState(false);
 
-  // Hydrate saved per-client practice room scores and layouts on mount
+  // Hydrate saved per-client practice room scores and layouts on mount & cloud sync
   useEffect(() => {
-    const stored = loadAllPracticeSetups();
-    const map: Record<string, PersistedPracticeSetup> = {};
-    for (const entry of stored) {
-      map[entry.clientId] = entry;
-    }
-    setSavedByClient(map);
+    const load = () => {
+      const stored = loadAllPracticeSetups();
+      const map: Record<string, PersistedPracticeSetup> = {};
+      for (const entry of stored) {
+        map[entry.clientId] = entry;
+      }
+      setSavedByClient(map);
 
-    const initialClient = clients[0];
-    if (initialClient && map[initialClient.id]) {
-      setLayout(cloneLayout(map[initialClient.id].layout));
-      setAttirePreset(map[initialClient.id].attirePreset);
-      setEvaluation(map[initialClient.id].evaluation);
-    }
-    setHydrated(true);
+      const initialClient = clients[0];
+      if (initialClient && map[initialClient.id]) {
+        setLayout(cloneLayout(map[initialClient.id].layout));
+        setAttirePreset(map[initialClient.id].attirePreset);
+        setEvaluation(map[initialClient.id].evaluation);
+      }
+      setHydrated(true);
+    };
+    load();
+    window.addEventListener(CLOUD_SYNC_EVENT, load);
+    return () => window.removeEventListener(CLOUD_SYNC_EVENT, load);
   }, [clients]);
 
   const metrics = useMemo(() => computeRoomMetrics(layout), [layout]);

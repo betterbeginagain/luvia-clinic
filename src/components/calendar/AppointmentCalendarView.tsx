@@ -12,6 +12,7 @@ import {
   Unlock,
 } from "lucide-react";
 import { CALENDAR_WEEKS, WEEKDAYS } from "@/data/seed";
+import { CLOUD_SYNC_EVENT } from "@/lib/cloud-sync";
 import { evaluateAppointments, formatShortDate } from "@/lib/session-logic";
 import {
   applyLocalOverridesToAppointments,
@@ -41,9 +42,13 @@ export function AppointmentCalendarView({
   const [appointments, setAppointments] =
     useState<AppointmentSlot[]>(initialAppointments);
 
-  // Hydrate persisted completion/note preview flags safely after mount
+  // Hydrate persisted completion/note preview flags safely after mount & cloud sync
   useEffect(() => {
-    setAppointments(applyLocalOverridesToAppointments(initialAppointments));
+    const load = () =>
+      setAppointments(applyLocalOverridesToAppointments(initialAppointments));
+    load();
+    window.addEventListener(CLOUD_SYNC_EVENT, load);
+    return () => window.removeEventListener(CLOUD_SYNC_EVENT, load);
   }, [initialAppointments]);
   const [selectedWeek, setSelectedWeek] = useState<number>(1);
   const [clientFilter, setClientFilter] = useState<string>(

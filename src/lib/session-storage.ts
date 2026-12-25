@@ -1,3 +1,12 @@
+import {
+  clearCalendarOverridesInCloud,
+  deleteSessionFromCloud,
+  deleteSessionNoteFromCloud,
+  syncCalendarOverrideToCloud,
+  syncPracticeSetupToCloud,
+  syncSessionNoteToCloud,
+  syncSessionToCloud,
+} from "@/lib/cloud-sync";
 import type {
   AppointmentSlot,
   ClinicalSessionSummary,
@@ -37,7 +46,7 @@ export function loadSessionState(
   }
 }
 
-/** Save Therapy Session Room state (seam for future Supabase/Firebase adapter). */
+/** Save Therapy Session Room state (localStorage + background Supabase sync). */
 export function saveSessionState(state: PersistedSessionState): void {
   if (!isBrowser()) return;
   try {
@@ -48,6 +57,7 @@ export function saveSessionState(state: PersistedSessionState): void {
   } catch {
     // Ignore storage quota errors in local preview mode.
   }
+  void syncSessionToCloud(state);
 }
 
 /** Clear a single session state (e.g. for restarting a practice run). */
@@ -58,6 +68,7 @@ export function clearSessionState(appointmentId: string): void {
   } catch {
     // Ignore storage errors.
   }
+  void deleteSessionFromCloud(appointmentId);
 }
 
 /** List all persisted session states across appointments. */
@@ -113,22 +124,25 @@ export function loadCalendarOverrides(): CalendarOverrideMap {
   }
 }
 
-/** Update a single appointment's local status/note override. */
+/** Update a single appointment's local status/note override and sync to cloud. */
 export function saveCalendarOverride(
   appointmentId: string,
   patch: CalendarOverride
 ): void {
   if (!isBrowser()) return;
+  let merged: CalendarOverride = patch;
   try {
     const current = loadCalendarOverrides();
-    current[appointmentId] = {
+    merged = {
       ...current[appointmentId],
       ...patch,
     };
+    current[appointmentId] = merged;
     window.localStorage.setItem(CALENDAR_OVERRIDES_KEY, JSON.stringify(current));
   } catch {
     // Ignore storage quota errors in local preview mode.
   }
+  void syncCalendarOverrideToCloud(appointmentId, merged);
 }
 
 /** Reset all calendar preview overrides back to seed defaults. */
@@ -139,6 +153,7 @@ export function clearCalendarOverrides(): void {
   } catch {
     // Ignore storage errors.
   }
+  void clearCalendarOverridesInCloud();
 }
 
 /** Merge seed appointments with local preview overrides, completed runs, and saved notes. */
@@ -184,6 +199,7 @@ export function savePracticeSetup(record: PersistedPracticeSetup): void {
   } catch {
     // Ignore storage quota errors in local preview mode.
   }
+  void syncPracticeSetupToCloud(record);
 }
 
 /** Load latest Practice Room setup and score for a specific client. */
@@ -243,6 +259,7 @@ export function saveSessionNote(note: StoredSessionNote): void {
     JSON.stringify(note)
   );
   saveCalendarOverride(note.appointmentId, { noteCompleted: true });
+  void syncSessionNoteToCloud(note);
 }
 
 /** Load the stored handwritten note for a specific appointment. */
@@ -293,4 +310,5 @@ export function deleteSessionNote(appointmentId: string): void {
   } catch {
     // Ignore storage errors.
   }
+  void deleteSessionNoteFromCloud(appointmentId);
 }
