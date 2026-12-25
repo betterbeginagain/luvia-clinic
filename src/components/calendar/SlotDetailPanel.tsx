@@ -193,13 +193,24 @@ export function SlotDetailPanel({
               Session Locked Until Prerequisites Complete
             </button>
           ) : slot.status === "completed" ? (
-            <Link
-              href={`/session/${slot.id}`}
-              className="focus-ring flex w-full items-center justify-center gap-2 rounded-xl border border-sage-200 bg-sage-50 px-4 py-2.5 text-xs font-semibold text-sage-700 transition-colors hover:bg-sage-100"
-            >
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              View Session Summary &amp; Debrief
-            </Link>
+            <>
+              <Link
+                href={`/session/${slot.id}`}
+                className="focus-ring flex w-full items-center justify-center gap-2 rounded-xl border border-sage-200 bg-sage-50 px-4 py-2.5 text-xs font-semibold text-sage-700 transition-colors hover:bg-sage-100"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                View Session Summary &amp; Debrief
+              </Link>
+              <Link
+                href={`/notes?client=${client.slug}&appointment=${slot.id}`}
+                className="focus-ring flex w-full items-center justify-center gap-2 rounded-xl bg-sage-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-sage-700"
+              >
+                <FileText className="h-3.5 w-3.5" />
+                {slot.noteCompleted
+                  ? "View / Update Handwritten Note"
+                  : "Upload Handwritten Note (SOAP/DAP)"}
+              </Link>
+            </>
           ) : (
             <>
               <Link
@@ -230,9 +241,15 @@ export function SlotDetailPanel({
               Lock-Rule Preview (Local State)
             </p>
             <p className="mt-1 text-[11px] leading-relaxed text-ink-secondary">
-              Toggle these flags to verify how Session {slot.sessionNumber + 1}{" "}
-              unlocks (persisted locally for testing cross-session memory). Note
-              upload UI arrives in Milestone 4.
+              Optional local toggles for quick testing. Saving a real
+              handwritten note in{" "}
+              <Link
+                href={`/notes?client=${client.slug}&appointment=${slot.id}`}
+                className="font-semibold text-sage-700 hover:underline"
+              >
+                Session Notes
+              </Link>{" "}
+              automatically checks the note requirement below.
             </p>
             <div className="mt-3 space-y-2">
               <button

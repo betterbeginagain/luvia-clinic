@@ -3,11 +3,13 @@ import type {
   ClinicalSessionSummary,
   PersistedPracticeSetup,
   PersistedSessionState,
+  StoredSessionNote,
 } from "@/types/clinic";
 
 const STORAGE_PREFIX = "luvia-clinic:session:v1:";
 const CALENDAR_OVERRIDES_KEY = "luvia-clinic:calendar-overrides:v1";
 const PRACTICE_PREFIX = "luvia-clinic:practice:v1:";
+const NOTES_PREFIX = "luvia-clinic:note:v1:";
 
 export interface CalendarOverride {
   baseStatus?: AppointmentSlot["baseStatus"];
@@ -139,7 +141,7 @@ export function clearCalendarOverrides(): void {
   }
 }
 
-/** Merge seed appointments with local preview overrides and completed session runs. */
+/** Merge seed appointments with local preview overrides, completed runs, and saved notes. */
 export function applyLocalOverridesToAppointments(
   seedAppointments: AppointmentSlot[]
 ): AppointmentSlot[] {
@@ -147,16 +149,21 @@ export function applyLocalOverridesToAppointments(
   const completedSessions = new Map(
     loadAllSessionStates().map((s) => [s.appointmentId, s])
   );
+  const notesByAppointment = new Map(
+    loadAllSessionNotes().map((n) => [n.appointmentId, n])
+  );
 
   return seedAppointments.map((slot) => {
     const override = overrides[slot.id];
     const session = completedSessions.get(slot.id);
+    const note = notesByAppointment.get(slot.id);
     return {
       ...slot,
       baseStatus:
         override?.baseStatus ??
         (session?.status === "completed" ? "completed" : slot.baseStatus),
-      noteCompleted: override?.noteCompleted ?? slot.noteCompleted,
+      noteCompleted: note ? true : override?.noteCompleted ?? slot.noteCompleted,
+      noteId: note?.id ?? slot.noteId,
       trustScoreSnapshot: {
         start: slot.trustScoreSnapshot.start,
         end: session?.trustScore ?? slot.trustScoreSnapshot.end,
@@ -220,6 +227,69 @@ export function clearPracticeSetup(clientId: string): void {
   if (!isBrowser()) return;
   try {
     window.localStorage.removeItem(`${PRACTICE_PREFIX}${clientId}`);
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
+/**
+ * Save a handwritten session note portfolio item and automatically mark
+ * the linked appointment's noteCompleted flag true so Session N+1 unlocks.
+ */
+export function saveSessionNote(note: StoredSessionNote): void {
+  if (!isBrowser()) return;
+  window.localStorage.setItem(
+    `${NOTES_PREFIX}${note.appointmentId}`,
+    JSON.stringify(note)
+  );
+  saveCalendarOverride(note.appointmentId, { noteCompleted: true });
+}
+
+/** Load the stored handwritten note for a specific appointment. */
+export function loadSessionNote(
+  appointmentId: string
+): StoredSessionNote | null {
+  if (!isBrowser()) return null;
+  try {
+    const raw = window.localStorage.getItem(`${NOTES_PREFIX}${appointmentId}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as StoredSessionNote;
+    return parsed && parsed.appointmentId === appointmentId ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/** List all stored handwritten session notes, newest first. */
+export function loadAllSessionNotes(): StoredSessionNote[] {
+  if (!isBrowser()) return [];
+  const results: StoredSessionNote[] = [];
+  try {
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const key = window.localStorage.key(i);
+      if (!key || !key.startsWith(NOTES_PREFIX)) continue;
+      const raw = window.localStorage.getItem(key);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw) as StoredSessionNote;
+      if (parsed && parsed.appointmentId) {
+        results.push(parsed);
+      }
+    }
+  } catch {
+    return [];
+  }
+  return results.sort(
+    (a, b) =>
+      new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime()
+  );
+}
+
+/** Delete a stored handwritten session note and update its appointment flag. */
+export function deleteSessionNote(appointmentId: string): void {
+  if (!isBrowser()) return;
+  try {
+    window.localStorage.removeItem(`${NOTES_PREFIX}${appointmentId}`);
+    saveCalendarOverride(appointmentId, { noteCompleted: false });
   } catch {
     // Ignore storage errors.
   }

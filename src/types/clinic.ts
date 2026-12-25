@@ -352,4 +352,26 @@ export interface PersistedPracticeSetup {
   updatedAt: string;
 }
 
+/**
+ * Stored handwritten notebook portfolio note (Milestone 4).
+ * Stored as image data URL + format tag + self-reflection checklist. No OCR grading.
+ */
+export interface StoredSessionNote {
+  id: string;
+  appointmentId: string;
+  clientId: string;
+  sessionNumber: number;
+  format: SessionNoteFormat;
+  fileName: string;
+  imageDataUrl: string;
+  reflectionChecklist: {
+    id: string;
+    prompt: string;
+    checked: boolean;
+  }[];
+  studentReflection: string;
+  uploadedAt: string;
+}
+
+
 

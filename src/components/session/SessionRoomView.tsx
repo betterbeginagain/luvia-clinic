@@ -853,12 +853,21 @@ export function SessionRoomView({
             </ul>
           </div>
 
-          <div className="rounded-xl border border-amberc-200/80 bg-amberc-50/50 p-3.5 text-xs text-amberc-600">
-            This summary is saved locally and will automatically inject into{" "}
-            <strong>Session {summary.sessionNumber + 1}</strong>&rsquo;s prompt.
-            Post-session SOAP/DAP handwritten note uploads arrive in Milestone
-            4—use the Calendar&rsquo;s Lock-Rule Preview toggle to unlock
-            Session {summary.sessionNumber + 1} and test memory continuity.
+          <div className="flex flex-col gap-3 rounded-xl border border-sage-200 bg-sage-50/55 p-4 text-xs text-ink-secondary sm:flex-row sm:items-center sm:justify-between">
+            <p>
+              This summary is saved locally and will automatically inject into{" "}
+              <strong className="font-semibold text-ink">
+                Session {summary.sessionNumber + 1}
+              </strong>
+              &rsquo;s prompt. Upload your handwritten SOAP/DAP note next to
+              automatically unlock Session {summary.sessionNumber + 1}.
+            </p>
+            <Link
+              href={`/notes?client=${client.slug}&appointment=${appointment.id}`}
+              className="focus-ring inline-flex shrink-0 items-center justify-center rounded-xl bg-sage-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-sage-700"
+            >
+              Upload Session Note
+            </Link>
           </div>
 
           {/* Internal Thought Debrief Accordion */}

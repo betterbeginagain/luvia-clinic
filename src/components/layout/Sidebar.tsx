@@ -47,14 +47,10 @@ const PRIMARY_NAV: NavItem[] = [
     href: "/practice",
     icon: Compass,
   },
-];
-
-const UPCOMING_NAV: NavItem[] = [
   {
     label: "Session Notes",
+    href: "/notes",
     icon: FileText,
-    milestoneBadge: "M4",
-    description: "Handwritten SOAP/DAP uploads",
   },
 ];
 
@@ -163,47 +159,18 @@ export function Sidebar({ onNavigate, showCloseButton = false }: SidebarProps) {
             })}
           </ul>
         </div>
-
-        <div>
-          <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
-            Upcoming Modules
-          </p>
-          <ul className="space-y-1">
-            {UPCOMING_NAV.map((item) => {
-              const Icon = item.icon;
-
-              return (
-                <li key={item.label}>
-                  <div
-                    aria-disabled="true"
-                    title={`${item.description ?? item.label} (${item.milestoneBadge})`}
-                    className="flex cursor-default items-center justify-between rounded-xl px-3 py-2.5 text-sm text-ink-muted/80"
-                  >
-                    <span className="flex items-center gap-3">
-                      <Icon className="h-4 w-4 shrink-0 opacity-65" />
-                      <span>{item.label}</span>
-                    </span>
-                    <span className="rounded-full border border-border bg-surface-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">
-                      {item.milestoneBadge}
-                    </span>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
       </nav>
 
       <div className="border-t border-border p-4">
-        <div className="rounded-xl border border-border bg-canvas p-3.5">
+        <div className="rounded-xl border border-sage-200/80 bg-sage-50/45 p-3.5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-sage-700">
-              Milestone 3
+              MVP Complete · M1–M4
             </span>
             <span className="inline-flex h-2 w-2 rounded-full bg-sage-500" />
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
-            Practice Room active: 2D SVG drag-and-drop floorplan, attire cards &amp; deterministic setup grading.
+            All modules active: Roster, Calendar, Session Room, Practice Room, SOAP/DAP Notes &amp; Dashboard.
           </p>
         </div>
       </div>
