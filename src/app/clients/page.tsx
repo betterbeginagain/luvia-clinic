@@ -11,11 +11,7 @@ export default function ClientsPage() {
 
   return (
     <div>
-      <PageHeader
-        eyebrow="Client Roster"
-        title="Longitudinal Client Personas"
-        description="Review each client's starting trust baseline, progressive disclosure tiers, and interpersonal triggers before scheduling appointments."
-      />
+      <PageHeader title="Clients" />
       <ClientRosterView clients={clients} appointments={appointments} />
     </div>
   );

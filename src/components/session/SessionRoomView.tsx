@@ -13,6 +13,7 @@ import {
   Eye,
   EyeOff,
   Lock,
+  PauseCircle,
   RotateCcw,
   Send,
   Sparkles,
@@ -26,7 +27,10 @@ import type {
   DisclosureTierLevel,
   EmotionalState,
 } from "@/types/clinic";
-import { evaluateAppointments, formatShortDate, getTierForTrustScore } from "@/lib/session-logic";
+import {
+  evaluateAppointments,
+  getTierForTrustScore,
+} from "@/lib/session-logic";
 import {
   applyLocalOverridesToAppointments,
   clearSessionState,
@@ -53,43 +57,15 @@ function createOpeningLine(
 ): string {
   if (priorSummaries.length > 0) {
     if (client.slug === "nethmi") {
-      return `Hi again... thank you for making time for Session ${sessionNumber}. I thought a bit about what we spoke about last time, though I'm still figuring out how to put things into words.`;
+      return `Hi again... thank you for making time for Session ${sessionNumber}. I've been thinking about what we talked about last time.`;
     }
-    return `Good to see you again. Made it back for Session ${sessionNumber}—been another packed week, but I figured it was worth checking back in.`;
+    return `Good to see you again. Made it back for Session ${sessionNumber}.`;
   }
 
   if (client.slug === "nethmi") {
-    return "Hi... sorry if I'm a little quiet. Campus wellness suggested I come in because of my sleep and exam stress lately. I'm not totally sure where to start.";
+    return "Hi... campus wellness suggested I come in because of sleep and exam stress. I'm not sure where to start.";
   }
-  return "Afternoon. My partner pushed me to book this. Honestly, I'm mostly just stretched thin with work and the kids, so we'll see how helpful this is.";
-}
-
-function getStarterPrompts(client: ClientPersona, hasPriorMemory: boolean): string[] {
-  if (hasPriorMemory) {
-    return client.slug === "nethmi"
-      ? [
-          "It's good to see you again. Last time you mentioned how exhausting things felt—how has your week been since?",
-          "Take your time. What feels most manageable to talk about today?",
-          "[Allow unhurried silence]",
-        ]
-      : [
-          "Glad you came back. Reflecting on our last session, what stood out most for you this week?",
-          "We'll go at your pace—no pressure to rush into anything. What's been taking the most energy lately?",
-          "[Allow unhurried silence]",
-        ];
-  }
-
-  return client.slug === "nethmi"
-    ? [
-        "Thank you for coming in today. It makes sense to feel unsure where to start—what has the week been like for you?",
-        "That sounds exhausting to carry before exams. Take your time and share whatever feels comfortable.",
-        "[Allow unhurried silence]",
-      ]
-    : [
-        "I appreciate you coming in even with a full schedule. We'll keep clear boundaries and follow your pace—what's been busiest lately?",
-        "No rush at all. When you're ready, tell me a bit about what a typical week looks like right now.",
-        "[Allow unhurried silence]",
-      ];
+  return "Afternoon. My partner pushed me to book this. Mostly just stretched thin with work and the kids.";
 }
 
 export function SessionRoomView({
@@ -103,7 +79,9 @@ export function SessionRoomView({
   );
   const [lockReasons, setLockReasons] = useState<string[]>([]);
 
-  const [priorSummaries, setPriorSummaries] = useState<ClinicalSessionSummary[]>([]);
+  const [priorSummaries, setPriorSummaries] = useState<ClinicalSessionSummary[]>(
+    []
+  );
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [startingTrust, setStartingTrust] = useState(client.startingTrustScore);
   const [trustScore, setTrustScore] = useState(client.startingTrustScore);
@@ -115,16 +93,18 @@ export function SessionRoomView({
   );
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [timerRunning, setTimerRunning] = useState(true);
-  const [status, setStatus] = useState<"in_progress" | "completed">("in_progress");
+  const [status, setStatus] = useState<"in_progress" | "completed">(
+    "in_progress"
+  );
   const [summary, setSummary] = useState<ClinicalSessionSummary | null>(null);
   const [providerUsed, setProviderUsed] = useState<"gemini" | "simulated">(
     "simulated"
   );
 
-  // Emotional-state hint toggle is OFF by default so students read non-verbal cues first.
+  // Clean toggles — collapsed/hidden by default so the room stays quiet
   const [showEmotionalHint, setShowEmotionalHint] = useState(false);
-  const [memoryExpanded, setMemoryExpanded] = useState(false);
-  const [debriefExpanded, setDebriefExpanded] = useState(true);
+  const [showMemory, setShowMemory] = useState(false);
+  const [debriefExpanded, setDebriefExpanded] = useState(false);
 
   const [draft, setDraft] = useState("");
   const [isSending, setIsSending] = useState(false);
@@ -133,13 +113,14 @@ export function SessionRoomView({
 
   const transcriptEndRef = useRef<HTMLDivElement | null>(null);
 
-  // Hydrate unlock status, prior session memory, and any saved run on the client.
   useEffect(() => {
     const mergedAppointments = applyLocalOverridesToAppointments(allAppointments);
     const evaluated = evaluateAppointments(mergedAppointments);
     const currentEvaluated = evaluated.find((a) => a.id === appointment.id);
 
-    setIsUnlocked(currentEvaluated?.isUnlocked ?? !appointment.prerequisiteSessionId);
+    setIsUnlocked(
+      currentEvaluated?.isUnlocked ?? !appointment.prerequisiteSessionId
+    );
     setLockReasons(currentEvaluated?.lockReasons ?? []);
 
     const summaries = getPriorSummariesForClient(
@@ -191,16 +172,21 @@ export function SessionRoomView({
           unlockedTier: getTierForTrustScore(client, inheritedTrust).level,
           internalThought:
             summaries.length > 0
-              ? `Opened Session ${appointment.sessionNumber} carrying forward prior memory (starting trust ${inheritedTrust}/100).`
-              : `Initial intake greeting at starting baseline trust ${inheritedTrust}/100.`,
+              ? `Opened Session ${appointment.sessionNumber} with prior memory (trust ${inheritedTrust}).`
+              : `Initial intake at trust ${inheritedTrust}.`,
         },
       ]);
     }
 
     setHydrated(true);
-  }, [allAppointments, appointment.id, appointment.prerequisiteSessionId, appointment.sessionNumber, client]);
+  }, [
+    allAppointments,
+    appointment.id,
+    appointment.prerequisiteSessionId,
+    appointment.sessionNumber,
+    client,
+  ]);
 
-  // Live session timer
   useEffect(() => {
     if (!hydrated || !isUnlocked || !timerRunning || status === "completed") {
       return;
@@ -213,7 +199,6 @@ export function SessionRoomView({
     return () => window.clearInterval(interval);
   }, [hydrated, isUnlocked, timerRunning, status]);
 
-  // Persist session state whenever dialogue, trust, timer checkpoint, or summary updates
   useEffect(() => {
     if (!hydrated || !isUnlocked || messages.length === 0) return;
 
@@ -247,15 +232,9 @@ export function SessionRoomView({
     providerUsed,
   ]);
 
-  // Auto-scroll chat transcript
   useEffect(() => {
     transcriptEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length, isSending]);
-
-  const starterPrompts = useMemo(
-    () => getStarterPrompts(client, priorSummaries.length > 0),
-    [client, priorSummaries.length]
-  );
 
   const debriefTurns = useMemo(
     () => messages.filter((m) => m.role === "client" && m.internalThought),
@@ -306,7 +285,7 @@ export function SessionRoomView({
         const errBody = (await response.json().catch(() => null)) as {
           error?: string;
         } | null;
-        throw new Error(errBody?.error ?? "Unable to reach the session API.");
+        throw new Error(errBody?.error ?? "Unable to reach session API.");
       }
 
       const providerHeader = response.headers.get("X-Luvia-Provider");
@@ -334,9 +313,7 @@ export function SessionRoomView({
       setUnlockedTier(turn.unlockedTier);
     } catch (error) {
       setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : "Something went wrong sending your message."
+        error instanceof Error ? error.message : "Failed to send message."
       );
     } finally {
       setIsSending(false);
@@ -373,12 +350,7 @@ export function SessionRoomView({
       });
 
       if (!response.ok) {
-        const errBody = (await response.json().catch(() => null)) as {
-          error?: string;
-        } | null;
-        throw new Error(
-          errBody?.error ?? "Unable to generate Clinical Session Summary."
-        );
+        throw new Error("Could not generate summary.");
       }
 
       const providerHeader = response.headers.get("X-Luvia-Provider");
@@ -393,9 +365,7 @@ export function SessionRoomView({
     } catch (error) {
       setTimerRunning(true);
       setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : "Could not finalize the session summary."
+        error instanceof Error ? error.message : "Failed to close session."
       );
     } finally {
       setIsSummarizing(false);
@@ -438,34 +408,30 @@ export function SessionRoomView({
         emotionalState: openingState,
         trustScoreAfter: inheritedTrust,
         unlockedTier: getTierForTrustScore(client, inheritedTrust).level,
-        internalThought: `Session restarted at trust ${inheritedTrust}/100.`,
+        internalThought: `Restarted at trust ${inheritedTrust}.`,
       },
     ]);
   };
 
   if (!hydrated) {
     return (
-      <div className="flex min-h-[420px] items-center justify-center rounded-2xl border border-border bg-surface p-8 text-sm text-ink-muted shadow-card">
-        Preparing therapy session room...
+      <div className="flex min-h-[420px] items-center justify-center rounded-2xl border border-border bg-surface text-sm text-ink-muted">
+        Loading...
       </div>
     );
   }
 
   if (!isUnlocked) {
     return (
-      <div className="mx-auto max-w-xl rounded-2xl border border-amberc-200 bg-surface p-8 text-center shadow-soft">
+      <div className="mx-auto mt-10 max-w-md rounded-2xl border border-amberc-200 bg-surface p-8 text-center shadow-soft">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-amberc-200 bg-amberc-50 text-amberc-600">
           <Lock className="h-5 w-5" />
         </div>
-        <h1 className="mt-4 font-serif text-2xl font-semibold text-ink">
-          Session {appointment.sessionNumber} Is Locked
+        <h1 className="mt-4 font-serif text-xl font-semibold text-ink">
+          Session {appointment.sessionNumber} locked
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
-          {client.name}&rsquo;s appointment &ldquo;{appointment.sessionTitle}
-          &rdquo; requires prior longitudinal prerequisites before starting.
-        </p>
         {lockReasons.length > 0 && (
-          <ul className="mt-4 space-y-1.5 rounded-xl border border-amberc-200/80 bg-amberc-50/50 p-4 text-left text-xs text-amberc-600">
+          <ul className="mt-4 space-y-1.5 text-left text-xs text-amberc-600">
             {lockReasons.map((reason) => (
               <li key={reason} className="flex items-start gap-2">
                 <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -474,53 +440,46 @@ export function SessionRoomView({
             ))}
           </ul>
         )}
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <Link
-            href={`/calendar?client=${client.slug}`}
-            className="focus-ring inline-flex items-center gap-2 rounded-xl bg-sage-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-sage-700"
-          >
-            <CalendarDays className="h-3.5 w-3.5" />
-            Return to Appointment Calendar
-          </Link>
-        </div>
+        <Link
+          href={`/calendar?client=${client.slug}`}
+          className="focus-ring mt-6 inline-flex items-center gap-2 rounded-xl bg-sage-600 px-4 py-2 text-xs font-semibold text-white hover:bg-sage-700"
+        >
+          <CalendarDays className="h-3.5 w-3.5" />
+          Calendar
+        </Link>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      {/* Room Top Bar */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 shadow-card lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap items-center gap-3">
+    <div className="space-y-4">
+      {/* Minimal Session Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface px-4 py-3 shadow-card">
+        <div className="flex items-center gap-3">
           <Link
             href={`/calendar?client=${client.slug}`}
-            className="focus-ring inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-canvas text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink"
+            className="focus-ring inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-canvas text-ink-secondary hover:bg-surface-muted hover:text-ink"
             aria-label="Back to calendar"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-sage-600">
-                Therapy Session Room · Session {appointment.sessionNumber}
-              </p>
-              <Badge variant={providerUsed === "gemini" ? "sage" : "neutral"}>
-                {providerUsed === "gemini"
-                  ? "Live Gemini API"
-                  : "Simulated Client"}
-              </Badge>
-            </div>
-            <h1 className="font-serif text-xl font-semibold text-ink">
-              {client.name} — {appointment.sessionTitle}
+          <div className="flex items-center gap-2.5">
+            <h1 className="font-serif text-lg font-semibold text-ink">
+              {client.name}
+              <span className="ml-1.5 font-sans text-xs font-normal text-ink-muted">
+                · Session {appointment.sessionNumber}
+              </span>
             </h1>
-            <p className="text-xs text-ink-muted">
-              {appointment.dayOfWeek}, {formatShortDate(appointment.dateISO)} ·{" "}
-              {appointment.startTime}–{appointment.endTime}
-            </p>
+            <span
+              className={`h-2 w-2 rounded-full ${
+                providerUsed === "gemini" ? "bg-sage-500" : "bg-slatec-500"
+              }`}
+              title={providerUsed === "gemini" ? "Live AI" : "Local sim"}
+            />
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <SessionTimer
             elapsedSeconds={elapsedSeconds}
             isRunning={timerRunning}
@@ -530,20 +489,41 @@ export function SessionRoomView({
 
           <button
             type="button"
+            onClick={() => setShowMemory((v) => !v)}
+            aria-pressed={showMemory}
+            className={`focus-ring inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition-colors ${
+              showMemory
+                ? "border-sage-300 bg-sage-50 text-sage-700"
+                : "border-border bg-canvas text-ink-secondary hover:bg-surface-muted"
+            }`}
+            title="Prior session memory"
+          >
+            <Brain className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Memory</span>
+            {priorSummaries.length > 0 && (
+              <span className="rounded-full bg-sage-100 px-1.5 text-[10px] font-semibold text-sage-700">
+                {priorSummaries.length}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
             onClick={() => setShowEmotionalHint((v) => !v)}
             aria-pressed={showEmotionalHint}
-            className={`focus-ring inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition-colors ${
+            className={`focus-ring inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition-colors ${
               showEmotionalHint
                 ? "border-sage-300 bg-sage-50 text-sage-700"
-                : "border-border bg-canvas text-ink-secondary hover:bg-surface-muted hover:text-ink"
+                : "border-border bg-canvas text-ink-secondary hover:bg-surface-muted"
             }`}
+            title="Toggle emotional hints"
           >
             {showEmotionalHint ? (
               <Eye className="h-3.5 w-3.5" />
             ) : (
               <EyeOff className="h-3.5 w-3.5" />
             )}
-            {showEmotionalHint ? "Hints On" : "Emotional Hints"}
+            <span className="hidden sm:inline">Hints</span>
           </button>
 
           {status === "in_progress" ? (
@@ -551,132 +531,83 @@ export function SessionRoomView({
               type="button"
               onClick={handleEndSession}
               disabled={isSummarizing}
-              className="focus-ring inline-flex items-center gap-1.5 rounded-xl bg-sage-600 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-sage-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="focus-ring inline-flex h-9 items-center gap-1.5 rounded-xl bg-sage-600 px-3.5 text-xs font-semibold text-white hover:bg-sage-700 disabled:opacity-60"
             >
               <CheckCircle2 className="h-3.5 w-3.5" />
-              {isSummarizing ? "Summarizing..." : "End Session"}
+              {isSummarizing ? "Saving..." : "End"}
             </button>
           ) : (
             <button
               type="button"
               onClick={handleRestartSession}
-              className="focus-ring inline-flex items-center gap-1.5 rounded-xl border border-border-strong bg-canvas px-3.5 py-2.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-muted"
+              className="focus-ring inline-flex h-9 items-center gap-1.5 rounded-xl border border-border-strong bg-canvas px-3 text-xs font-semibold text-ink hover:bg-surface-muted"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Restart Run
+              Restart
             </button>
           )}
         </div>
       </div>
 
-      {/* Main Two-Column Session Room */}
-      <div className="grid gap-6 lg:grid-cols-[360px_1fr]">
-        {/* Left Stage: Expressive 2D Avatar & Context */}
-        <section className="space-y-4">
-          <div className="rounded-2xl border border-border bg-surface p-6 shadow-soft">
-            <ClientAvatar2D
-              client={client}
-              emotionalState={emotionalState}
-              showHint={showEmotionalHint}
-              isThinking={isSending}
-            />
-
-            {/* Optional trust telemetry (visible with Hints ON or after session completes) */}
-            {(showEmotionalHint || status === "completed") && (
-              <div className="mt-5 space-y-2 border-t border-border/80 pt-4">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-ink">
-                    Live Clinical Signal
-                  </span>
-                  <Badge variant={client.accentTone === "sage" ? "sage" : "slate"}>
-                    Tier {unlockedTier} · {activeTierMeta.label}
-                  </Badge>
-                </div>
-                <TrustMeter
-                  score={trustScore}
-                  label="Current trust level"
-                  tone={client.accentTone}
-                />
-              </div>
-            )}
-          </div>
-
-          {/* Prior Session Memory Panel (Cross-Session Continuity) */}
-          <div className="rounded-2xl border border-border bg-surface p-4 shadow-card">
-            <button
-              type="button"
-              onClick={() => setMemoryExpanded((v) => !v)}
-              className="focus-ring flex w-full items-center justify-between rounded-lg text-left"
-            >
-              <span className="flex items-center gap-2 text-xs font-semibold text-ink">
-                <Brain className="h-4 w-4 text-sage-600" />
-                Prior Session Memory
-                <Badge variant={priorSummaries.length > 0 ? "sage" : "neutral"}>
-                  {priorSummaries.length}
-                </Badge>
-              </span>
-              {memoryExpanded ? (
-                <ChevronUp className="h-4 w-4 text-ink-muted" />
-              ) : (
-                <ChevronDown className="h-4 w-4 text-ink-muted" />
-              )}
-            </button>
-
-            {memoryExpanded && (
-              <div className="mt-3 space-y-2.5 border-t border-border/70 pt-3">
-                {priorSummaries.length === 0 ? (
-                  <p className="text-xs leading-relaxed text-ink-muted">
-                    No prior Clinical Session Summaries yet. Ending this
-                    appointment will generate a summary injected automatically
-                    into Session {appointment.sessionNumber + 1}.
+      {/* Collapsible Prior Session Memory drawer */}
+      {showMemory && (
+        <div className="rounded-2xl border border-border bg-surface p-4 shadow-card">
+          {priorSummaries.length === 0 ? (
+            <p className="text-xs text-ink-muted">No prior summaries yet.</p>
+          ) : (
+            <div className="space-y-2">
+              {priorSummaries.map((item) => (
+                <div
+                  key={item.id}
+                  className="rounded-xl border border-sage-200/80 bg-sage-50/40 p-3 text-xs"
+                >
+                  <div className="mb-1 flex items-center justify-between font-semibold text-sage-700">
+                    <span>Session {item.sessionNumber}</span>
+                    <span className="text-ink-muted">
+                      Trust {item.trustScoreAtClose}
+                    </span>
+                  </div>
+                  <p className="leading-relaxed text-ink-secondary">
+                    {item.summaryText}
                   </p>
-                ) : (
-                  priorSummaries.map((item) => (
-                    <div
-                      key={item.id}
-                      className="rounded-xl border border-sage-200/80 bg-sage-50/40 p-3"
-                    >
-                      <div className="flex items-center justify-between gap-2 text-[11px]">
-                        <span className="font-semibold text-sage-700">
-                          Session {item.sessionNumber} Memory
-                        </span>
-                        <span className="text-ink-muted">
-                          Trust {item.trustScoreAtClose}/100
-                        </span>
-                      </div>
-                      <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
-                        {item.summaryText}
-                      </p>
-                    </div>
-                  ))
-                )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Calm Front-and-Center Video/Therapy Layout */}
+      <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
+        {/* Avatar Stage */}
+        <section className="flex flex-col justify-center rounded-2xl border border-border bg-surface p-6 shadow-soft">
+          <ClientAvatar2D
+            client={client}
+            emotionalState={emotionalState}
+            showHint={showEmotionalHint}
+            isThinking={isSending}
+          />
+
+          {(showEmotionalHint || status === "completed") && (
+            <div className="mt-5 space-y-2 border-t border-border/70 pt-4">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium text-ink-secondary">Signal</span>
+                <Badge variant={client.accentTone === "sage" ? "sage" : "slate"}>
+                  T{unlockedTier} · {activeTierMeta.label}
+                </Badge>
               </div>
-            )}
-          </div>
+              <TrustMeter
+                score={trustScore}
+                label="Trust"
+                tone={client.accentTone}
+              />
+            </div>
+          )}
         </section>
 
-        {/* Right Column: Dialogue Stream or Completed Summary */}
-        <section className="flex min-h-[560px] flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-soft">
-          {/* Transcript Header */}
-          <div className="flex items-center justify-between border-b border-border/80 px-5 py-3.5">
-            <div>
-              <p className="text-xs font-semibold text-ink">
-                Session Dialogue
-              </p>
-              <p className="text-[11px] text-ink-muted">
-                {appointment.sessionFocus}
-              </p>
-            </div>
-            {status === "completed" && (
-              <Badge variant="sage">
-                <CheckCircle2 className="h-3 w-3" />
-                Session Closed
-              </Badge>
-            )}
-          </div>
-
-          {/* Messages */}
-          <div className="flex-1 space-y-4 overflow-y-auto bg-canvas/55 px-5 py-5">
+        {/* Chat Stream */}
+        <section className="flex h-[540px] flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-soft">
+          <div className="flex-1 space-y-4 overflow-y-auto bg-canvas/45 px-5 py-5">
             {messages.map((msg) => {
               const isClient = msg.role === "client";
               return (
@@ -686,22 +617,18 @@ export function SessionRoomView({
                     isClient ? "items-start" : "items-end"
                   }`}
                 >
-                  <span className="mb-1 px-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-muted">
-                    {isClient ? client.name : "You (Trainee)"}
-                  </span>
                   <div
-                    className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-card ${
+                    className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-card ${
                       isClient
-                        ? "rounded-tl-md border border-border bg-surface text-ink"
-                        : "rounded-tr-md bg-sage-600 text-white"
+                        ? "rounded-tl-sm border border-border bg-surface text-ink"
+                        : "rounded-tr-sm bg-sage-600 text-white"
                     }`}
                   >
                     {msg.content}
                   </div>
 
-                  {/* Optional per-turn hint metadata when Emotional Hints toggle is ON */}
                   {isClient && showEmotionalHint && msg.emotionalState && (
-                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5 px-1">
+                    <div className="mt-1 flex items-center gap-1.5 px-1">
                       <Badge variant="neutral" className="capitalize">
                         {msg.emotionalState}
                       </Badge>
@@ -715,12 +642,10 @@ export function SessionRoomView({
                               : "neutral"
                           }
                         >
-                          {msg.trustDelta > 0 ? `+${msg.trustDelta}` : msg.trustDelta}{" "}
-                          trust
+                          {msg.trustDelta > 0
+                            ? `+${msg.trustDelta}`
+                            : msg.trustDelta}
                         </Badge>
-                      )}
-                      {typeof msg.unlockedTier === "number" && (
-                        <Badge variant="slate">T{msg.unlockedTier}</Badge>
                       )}
                     </div>
                   )}
@@ -730,8 +655,8 @@ export function SessionRoomView({
 
             {isSending && (
               <div className="flex items-start">
-                <div className="rounded-2xl rounded-tl-md border border-border bg-surface px-4 py-3 text-xs text-ink-muted shadow-card">
-                  {client.name} is pausing to respond...
+                <div className="rounded-2xl rounded-tl-sm border border-border bg-surface px-4 py-2.5 text-xs text-ink-muted shadow-card">
+                  ...
                 </div>
               </div>
             )}
@@ -740,98 +665,80 @@ export function SessionRoomView({
           </div>
 
           {errorMessage && (
-            <div className="flex items-center gap-2 border-t border-terracotta-200 bg-terracotta-50 px-5 py-2.5 text-xs text-terracotta-600">
-              <AlertCircle className="h-4 w-4 shrink-0" />
+            <div className="flex items-center gap-2 border-t border-terracotta-200 bg-terracotta-50 px-4 py-2 text-xs text-terracotta-600">
+              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
               <span>{errorMessage}</span>
             </div>
           )}
 
-          {/* Composer (Active Session) */}
           {status === "in_progress" ? (
-            <div className="border-t border-border/80 bg-surface p-4">
-              {messages.length <= 2 && (
-                <div className="mb-3 flex flex-wrap gap-2">
-                  {starterPrompts.map((prompt) => (
-                    <button
-                      key={prompt}
-                      type="button"
-                      onClick={() => sendMessage(prompt)}
-                      disabled={isSending}
-                      className="focus-ring rounded-full border border-border bg-canvas px-3 py-1.5 text-left text-[11px] font-medium text-ink-secondary transition-colors hover:border-sage-300 hover:bg-sage-50 hover:text-sage-700 disabled:opacity-50"
-                    >
-                      {prompt}
-                    </button>
-                  ))}
-                </div>
-              )}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void sendMessage();
+              }}
+              className="flex items-center gap-2 border-t border-border/80 bg-surface p-3"
+            >
+              <button
+                type="button"
+                onClick={() => void sendMessage("[Allow unhurried silence]")}
+                disabled={isSending}
+                className="focus-ring inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-canvas text-ink-secondary transition-colors hover:border-sage-300 hover:bg-sage-50 hover:text-sage-700 disabled:opacity-50"
+                title="Allow unhurried silence"
+                aria-label="Allow unhurried silence"
+              >
+                <PauseCircle className="h-4 w-4" />
+              </button>
 
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void sendMessage();
-                }}
-                className="flex items-end gap-2.5"
+              <input
+                type="text"
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                placeholder={`Speak to ${client.name}...`}
+                disabled={isSending}
+                className="focus-ring h-10 flex-1 rounded-xl border border-border bg-canvas px-3.5 text-sm text-ink placeholder:text-ink-muted disabled:opacity-60"
+              />
+
+              <button
+                type="submit"
+                disabled={isSending || !draft.trim()}
+                className="focus-ring inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sage-600 text-white transition-colors hover:bg-sage-700 disabled:opacity-50"
+                aria-label="Send message"
               >
-                <textarea
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
-                      e.preventDefault();
-                      void sendMessage();
-                    }
-                  }}
-                  rows={2}
-                  placeholder={`Respond to ${client.name}... (Shift+Enter for new line)`}
-                  disabled={isSending}
-                  className="focus-ring max-h-32 flex-1 resize-none rounded-xl border border-border bg-canvas px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted disabled:opacity-60"
-                />
-                <button
-                  type="submit"
-                  disabled={isSending || !draft.trim()}
-                  className="focus-ring inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-sage-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-sage-700 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <Send className="h-3.5 w-3.5" />
-                  Send
-                </button>
-              </form>
-            </div>
+                <Send className="h-4 w-4" />
+              </button>
+            </form>
           ) : (
-            <div className="border-t border-border/80 bg-canvas px-5 py-3 text-center text-xs text-ink-secondary">
-              Session completed. Review the Clinical Session Summary and debrief
-              below, or return to the{" "}
-              <Link
-                href={`/calendar?client=${client.slug}`}
-                className="font-semibold text-sage-700 hover:underline"
-              >
-                Appointment Calendar
-              </Link>
-              .
+            <div className="border-t border-border/80 bg-canvas px-4 py-3 text-center text-xs text-ink-muted">
+              Session ended
             </div>
           )}
         </section>
       </div>
 
-      {/* Session-End Clinical Session Summary & Hidden Reasoning Debrief */}
+      {/* Compact Post-Session Summary & Debrief */}
       {status === "completed" && summary && (
-        <section className="space-y-5 rounded-2xl border border-sage-200 bg-surface p-6 shadow-soft">
-          <div className="flex flex-col gap-3 border-b border-border/80 pb-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-sage-600">
-                <Sparkles className="h-3.5 w-3.5" />
-                Clinical Session Summary Generated
-              </p>
-              <h2 className="mt-1 font-serif text-xl font-semibold text-ink">
-                {client.name} · Session {summary.sessionNumber} Memory Saved
+        <section className="space-y-4 rounded-2xl border border-sage-200 bg-surface p-5 shadow-soft">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-sage-600" />
+              <h2 className="font-serif text-lg font-semibold text-ink">
+                Session Summary
               </h2>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Badge variant="sage">
-                Trust {startingTrust} → {summary.trustScoreAtClose} / 100
+                Trust {startingTrust} → {summary.trustScoreAtClose}
               </Badge>
               <Badge variant="neutral" className="capitalize">
-                Closed: {summary.emotionalStateAtClose}
+                {summary.emotionalStateAtClose}
               </Badge>
+              <Link
+                href={`/notes?client=${client.slug}&appointment=${appointment.id}`}
+                className="focus-ring rounded-xl bg-sage-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-sage-700"
+              >
+                Add Note
+              </Link>
             </div>
           </div>
 
@@ -839,88 +746,45 @@ export function SessionRoomView({
             {summary.summaryText}
           </p>
 
-          <div className="rounded-xl border border-border bg-canvas p-4">
-            <h3 className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-muted">
-              Key Disclosures &amp; Continuity Notes
-            </h3>
-            <ul className="mt-2.5 space-y-1.5 text-xs text-ink-secondary">
-              {summary.keyDisclosures.map((item) => (
-                <li key={item} className="flex items-start gap-2">
-                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sage-600" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="flex flex-col gap-3 rounded-xl border border-sage-200 bg-sage-50/55 p-4 text-xs text-ink-secondary sm:flex-row sm:items-center sm:justify-between">
-            <p>
-              This summary is saved locally and will automatically inject into{" "}
-              <strong className="font-semibold text-ink">
-                Session {summary.sessionNumber + 1}
-              </strong>
-              &rsquo;s prompt. Upload your handwritten SOAP/DAP note next to
-              automatically unlock Session {summary.sessionNumber + 1}.
-            </p>
-            <Link
-              href={`/notes?client=${client.slug}&appointment=${appointment.id}`}
-              className="focus-ring inline-flex shrink-0 items-center justify-center rounded-xl bg-sage-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-sage-700"
-            >
-              Upload Session Note
-            </Link>
-          </div>
-
-          {/* Internal Thought Debrief Accordion */}
           <div className="rounded-xl border border-border bg-canvas">
             <button
               type="button"
               onClick={() => setDebriefExpanded((v) => !v)}
-              className="focus-ring flex w-full items-center justify-between px-4 py-3 text-left text-xs font-semibold text-ink"
+              className="focus-ring flex w-full items-center justify-between px-4 py-2.5 text-xs font-semibold text-ink"
             >
-              <span>
-                Turn-by-Turn Hidden Reasoning Debrief ({debriefTurns.length}{" "}
-                turns)
-              </span>
+              <span>Debrief ({debriefTurns.length} turns)</span>
               {debriefExpanded ? (
                 <ChevronUp className="h-4 w-4 text-ink-muted" />
               ) : (
                 <ChevronDown className="h-4 w-4 text-ink-muted" />
               )}
             </button>
-
             {debriefExpanded && (
               <ol className="divide-y divide-border/70 border-t border-border/70 px-4">
                 {debriefTurns.map((turn, idx) => (
-                  <li key={turn.id} className="py-3 text-xs">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-semibold text-ink">
-                        Turn {idx + 1} · {turn.emotionalState}
+                  <li key={turn.id} className="py-2.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-medium capitalize text-ink">
+                        T{idx + 1} · {turn.emotionalState}
                       </span>
-                      <div className="flex items-center gap-1.5">
-                        {typeof turn.trustDelta === "number" && (
-                          <Badge
-                            variant={
-                              turn.trustDelta > 0
-                                ? "sage"
-                                : turn.trustDelta < 0
-                                ? "terracotta"
-                                : "neutral"
-                            }
-                          >
-                            {turn.trustDelta > 0
-                              ? `+${turn.trustDelta}`
-                              : turn.trustDelta}
-                          </Badge>
-                        )}
-                        {typeof turn.trustScoreAfter === "number" && (
-                          <span className="text-[11px] font-medium text-ink-muted">
-                            → {turn.trustScoreAfter}/100
-                          </span>
-                        )}
-                      </div>
+                      {typeof turn.trustDelta === "number" && (
+                        <Badge
+                          variant={
+                            turn.trustDelta > 0
+                              ? "sage"
+                              : turn.trustDelta < 0
+                              ? "terracotta"
+                              : "neutral"
+                          }
+                        >
+                          {turn.trustDelta > 0
+                            ? `+${turn.trustDelta}`
+                            : turn.trustDelta}
+                        </Badge>
+                      )}
                     </div>
                     <p className="mt-1 italic text-ink-secondary">
-                      &ldquo;{turn.internalThought}&rdquo;
+                      {turn.internalThought}
                     </p>
                   </li>
                 ))}

@@ -11,22 +11,20 @@ export default function HomePage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Luvia Clinic • By Pegasus Canopy"
-        title="Longitudinal Supervision Dashboard"
-        description="Track trust growth per client across appointments, Practice Room readiness scores, completed sessions, and handwritten SOAP/DAP note streaks."
+        title="Overview"
         action={
-          <div className="flex flex-wrap gap-2">
+          <div className="flex gap-2">
             <Link
               href="/practice"
-              className="focus-ring inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface px-4 py-2 text-xs font-semibold text-ink-secondary transition-colors hover:border-border-strong hover:text-ink"
+              className="focus-ring inline-flex items-center rounded-xl border border-border bg-surface px-3.5 py-2 text-xs font-semibold text-ink-secondary hover:text-ink"
             >
-              Practice Room
+              Practice
             </Link>
             <Link
               href="/session"
-              className="focus-ring inline-flex items-center gap-1.5 rounded-xl bg-sage-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-sage-700"
+              className="focus-ring inline-flex items-center gap-1.5 rounded-xl bg-sage-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-sage-700"
             >
-              Enter Session Room
+              Sessions
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>

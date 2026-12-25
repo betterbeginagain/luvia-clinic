@@ -251,7 +251,7 @@ export function RoomCanvas2D({
     <div className="overflow-hidden rounded-2xl border border-border bg-surface p-3 shadow-soft sm:p-4">
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 px-1">
         <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
-          2D Practice Room Floorplan · Drag items to rearrange
+          Floorplan
         </p>
         <div className="flex flex-wrap items-center gap-3 text-[11px] text-ink-secondary">
           <span className="inline-flex items-center gap-1.5">
@@ -260,7 +260,7 @@ export function RoomCanvas2D({
                 metrics.hasDeskBarrier ? "bg-terracotta-500" : "bg-sage-500"
               }`}
             />
-            {metrics.hasDeskBarrier ? "Barrier detected" : "Open path"}
+            {metrics.hasDeskBarrier ? "Barrier" : "Open path"}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span
@@ -270,9 +270,7 @@ export function RoomCanvas2D({
                   : "bg-amberc-500"
               }`}
             />
-            {metrics.doorVisibleFromClientSeat
-              ? "Exit in sightline"
-              : "Exit behind client"}
+            {metrics.doorVisibleFromClientSeat ? "Exit visible" : "Exit hidden"}
           </span>
         </div>
       </div>

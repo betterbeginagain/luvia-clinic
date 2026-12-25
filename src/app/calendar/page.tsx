@@ -15,11 +15,7 @@ export default async function CalendarPage({
 
   return (
     <div>
-      <PageHeader
-        eyebrow="Appointment Calendar"
-        title="Weekly Longitudinal Slot Picker"
-        description="Session 1 is unlocked for each client. Sessions 2–4 stay locked until the preceding session and its post-session SOAP/DAP note are completed."
-      />
+      <PageHeader title="Calendar" />
       <AppointmentCalendarView
         clients={clients}
         initialAppointments={appointments}

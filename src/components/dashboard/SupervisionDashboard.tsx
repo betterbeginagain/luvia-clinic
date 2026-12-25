@@ -27,11 +27,7 @@ import {
   YAxis,
 } from "recharts";
 import { computeNoteStreakDays } from "@/lib/notes-helpers";
-import {
-  evaluateAppointments,
-  formatShortDate,
-  getTierForTrustScore,
-} from "@/lib/session-logic";
+import { evaluateAppointments, formatShortDate } from "@/lib/session-logic";
 import {
   applyLocalOverridesToAppointments,
   loadAllPracticeSetups,
@@ -53,33 +49,6 @@ interface SupervisionDashboardProps {
   clients: ClientPersona[];
   seedAppointments: AppointmentSlot[];
 }
-
-const MILESTONE_STATUS = [
-  {
-    id: "M1",
-    title: "App Shell, Roster, Calendar & Schemas",
-    description:
-      "Navigation, Nethmi & Liam personas, weekly lock/unlock calendar, and TypeScript schemas.",
-  },
-  {
-    id: "M2",
-    title: "Therapy Session Room & AI Contract",
-    description:
-      "Expressive 2D avatar states, structured JSON client turns, and cross-session memory.",
-  },
-  {
-    id: "M3",
-    title: "Practice Room (Environment & Attire)",
-    description:
-      "2D seating arrangement, desk barrier tracking, and deterministic attire grading.",
-  },
-  {
-    id: "M4",
-    title: "Session Notes & Supervision Dashboard",
-    description:
-      "Handwritten SOAP/DAP uploads, automatic unlock sync, and Recharts progress visuals.",
-  },
-];
 
 export function SupervisionDashboard({
   clients,
@@ -135,16 +104,12 @@ export function SupervisionDashboard({
     return Math.round(sum / practiceSetups.length);
   }, [practiceSetups]);
 
-  // Build trust progression chart series across S1..S4 per client
   const trustChartData = useMemo(() => {
     const stateMap = new Map(sessionStates.map((s) => [s.appointmentId, s]));
-    const sessions = [1, 2, 3, 4];
-
-    return sessions.map((sessionNum) => {
+    return [1, 2, 3, 4].map((sessionNum) => {
       const point: Record<string, string | number | null> = {
-        session: `Session ${sessionNum}`,
+        session: `S${sessionNum}`,
       };
-
       for (const client of clients) {
         const appt = seedAppointments.find(
           (a) => a.clientId === client.id && a.sessionNumber === sessionNum
@@ -158,12 +123,10 @@ export function SupervisionDashboard({
           point[client.name] = null;
         }
       }
-
       return point;
     });
   }, [clients, seedAppointments, sessionStates]);
 
-  // Latest room setup chart series
   const roomChartData = useMemo(
     () =>
       clients.map((client) => {
@@ -173,129 +136,82 @@ export function SupervisionDashboard({
           Overall: setup?.evaluation.overallScore ?? 0,
           Room: setup?.evaluation.environmentScore ?? 0,
           Attire: setup?.evaluation.attireScore ?? 0,
-          hasData: Boolean(setup),
         };
       }),
     [clients, practiceByClient]
   );
 
-  const hasAnyRoomScore = practiceSetups.length > 0;
-
   return (
-    <div className="space-y-8">
-      {/* KPI Metrics */}
+    <div className="space-y-6">
+      {/* KPIs */}
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-ink-muted">
-              Completed Appointments
-            </span>
+          <div className="flex items-center justify-between text-xs font-medium text-ink-muted">
+            <span>Completed</span>
             <CheckCircle2 className="h-4 w-4 text-sage-600" />
           </div>
-          <p className="mt-3 font-serif text-3xl font-semibold text-ink">
+          <p className="mt-2 font-serif text-3xl font-semibold text-ink">
             {completedCount}
             <span className="ml-1 font-sans text-sm font-normal text-ink-muted">
               / {evaluated.length}
             </span>
           </p>
-          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-surface-subtle">
-            <div
-              className="h-full rounded-full bg-sage-500 transition-all"
-              style={{
-                width: `${
-                  evaluated.length > 0
-                    ? Math.round((completedCount / evaluated.length) * 100)
-                    : 0
-                }%`,
-              }}
-            />
-          </div>
         </div>
 
         <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-ink-muted">
-              Practice Room Readiness
-            </span>
+          <div className="flex items-center justify-between text-xs font-medium text-ink-muted">
+            <span>Room Score</span>
             <Compass className="h-4 w-4 text-slatec-500" />
           </div>
-          <p className="mt-3 font-serif text-3xl font-semibold text-ink">
+          <p className="mt-2 font-serif text-3xl font-semibold text-ink">
             {averageRoomScore !== null ? averageRoomScore : "—"}
-            {averageRoomScore !== null && (
-              <span className="ml-1 font-sans text-sm font-normal text-ink-muted">
-                / 100
-              </span>
-            )}
-          </p>
-          <p className="mt-1 text-xs text-ink-secondary">
-            {practiceSetups.length} of {clients.length} rooms graded
           </p>
         </div>
 
         <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-ink-muted">
-              Note Upload Streak
-            </span>
+          <div className="flex items-center justify-between text-xs font-medium text-ink-muted">
+            <span>Note Streak</span>
             <Flame className="h-4 w-4 text-amberc-500" />
           </div>
-          <p className="mt-3 font-serif text-3xl font-semibold text-ink">
-            {noteStreak}
-            <span className="ml-1 font-sans text-sm font-normal text-ink-muted">
-              {noteStreak === 1 ? "day" : "days"}
+          <p className="mt-2 font-serif text-3xl font-semibold text-ink">
+            {noteStreak}d
+            <span className="ml-1.5 font-sans text-xs font-normal text-ink-muted">
+              ({notes.length} notes)
             </span>
-          </p>
-          <p className="mt-1 text-xs text-ink-secondary">
-            {notes.length} handwritten{" "}
-            {notes.length === 1 ? "note" : "notes"} archived
           </p>
         </div>
 
         <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-ink-muted">
-              Active Client Roster
-            </span>
+          <div className="flex items-center justify-between text-xs font-medium text-ink-muted">
+            <span>Clients</span>
             <Users className="h-4 w-4 text-sage-600" />
           </div>
-          <p className="mt-3 font-serif text-3xl font-semibold text-ink">
+          <p className="mt-2 font-serif text-3xl font-semibold text-ink">
             {clients.length}
-          </p>
-          <p className="mt-1 text-xs text-ink-secondary">
-            {lockedCount} upcoming {lockedCount === 1 ? "session" : "sessions"}{" "}
-            locked
           </p>
         </div>
       </section>
 
-      {/* Recharts Longitudinal Progress Visualizations */}
+      {/* Charts */}
       <section className="grid gap-6 lg:grid-cols-2">
-        {/* Trust Growth Line Chart */}
-        <div className="rounded-2xl border border-border bg-surface p-6 shadow-soft">
-          <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <h2 className="font-serif text-lg font-semibold text-ink">
-                Trust Score Progression
-              </h2>
-              <p className="text-xs text-ink-secondary">
-                Longitudinal trust trajectory per client across Sessions 1–4
-                (dashed lines show Tier 2 &amp; Tier 3 thresholds).
-              </p>
-            </div>
+        <div className="rounded-2xl border border-border bg-surface p-5 shadow-soft">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="font-serif text-base font-semibold text-ink">
+              Trust Growth
+            </h2>
             <Link
               href="/session"
               className="focus-ring text-xs font-semibold text-sage-700 hover:underline"
             >
-              Session Room →
+              Open →
             </Link>
           </div>
-
-          <div className="h-64 w-full">
+          <div className="h-60 w-full">
             {hydrated ? (
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart
                   data={trustChartData}
-                  margin={{ top: 10, right: 16, left: -12, bottom: 0 }}
+                  margin={{ top: 8, right: 12, left: -16, bottom: 0 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#E4DDD2" />
                   <XAxis
@@ -310,33 +226,13 @@ export function SupervisionDashboard({
                     axisLine={{ stroke: "#E4DDD2" }}
                     tickLine={false}
                   />
-                  <ReferenceLine
-                    y={40}
-                    stroke="#B87D4B"
-                    strokeDasharray="4 4"
-                    label={{
-                      value: "T2 (40)",
-                      position: "insideTopRight",
-                      fill: "#986337",
-                      fontSize: 10,
-                    }}
-                  />
-                  <ReferenceLine
-                    y={75}
-                    stroke="#5A7D6C"
-                    strokeDasharray="4 4"
-                    label={{
-                      value: "T3 (75)",
-                      position: "insideTopRight",
-                      fill: "#395145",
-                      fontSize: 10,
-                    }}
-                  />
+                  <ReferenceLine y={40} stroke="#B87D4B" strokeDasharray="4 4" />
+                  <ReferenceLine y={75} stroke="#5A7D6C" strokeDasharray="4 4" />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: "#FFFFFF",
                       border: "1px solid #E4DDD2",
-                      borderRadius: "12px",
+                      borderRadius: "10px",
                       fontSize: "12px",
                     }}
                   />
@@ -346,8 +242,7 @@ export function SupervisionDashboard({
                     dataKey="Nethmi"
                     stroke="#5A7D6C"
                     strokeWidth={2.5}
-                    dot={{ r: 5, fill: "#5A7D6C" }}
-                    activeDot={{ r: 6 }}
+                    dot={{ r: 4, fill: "#5A7D6C" }}
                     connectNulls
                   />
                   <Line
@@ -355,68 +250,47 @@ export function SupervisionDashboard({
                     dataKey="Liam"
                     stroke="#526675"
                     strokeWidth={2.5}
-                    dot={{ r: 5, fill: "#526675" }}
-                    activeDot={{ r: 6 }}
+                    dot={{ r: 4, fill: "#526675" }}
                     connectNulls
                   />
                 </LineChart>
               </ResponsiveContainer>
             ) : (
-              <div className="flex h-full items-center justify-center rounded-xl bg-canvas text-xs text-ink-muted">
-                Loading progression chart...
-              </div>
+              <div className="h-full rounded-xl bg-canvas" />
             )}
           </div>
         </div>
 
-        {/* Practice Room Setup Scores Bar Chart */}
-        <div className="rounded-2xl border border-border bg-surface p-6 shadow-soft">
-          <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <h2 className="font-serif text-lg font-semibold text-ink">
-                Practice Room Setup Scores
-              </h2>
-              <p className="text-xs text-ink-secondary">
-                Latest environment, attire, and overall readiness scores saved
-                per client.
-              </p>
-            </div>
+        <div className="rounded-2xl border border-border bg-surface p-5 shadow-soft">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="font-serif text-base font-semibold text-ink">
+              Room Readiness
+            </h2>
             <Link
               href="/practice"
               className="focus-ring text-xs font-semibold text-sage-700 hover:underline"
             >
-              Open Practice Room →
+              Practice →
             </Link>
           </div>
-
-          <div className="h-64 w-full">
+          <div className="h-60 w-full">
             {!hydrated ? (
-              <div className="flex h-full items-center justify-center rounded-xl bg-canvas text-xs text-ink-muted">
-                Loading room scores...
-              </div>
-            ) : !hasAnyRoomScore ? (
-              <div className="flex h-full flex-col items-center justify-center rounded-xl border border-dashed border-border-strong bg-canvas px-6 text-center">
-                <Compass className="h-7 w-7 text-ink-muted" />
-                <p className="mt-2.5 text-sm font-semibold text-ink">
-                  No room setups graded yet
-                </p>
-                <p className="mt-1 max-w-xs text-xs text-ink-secondary">
-                  Visit the Practice Room and click{" "}
-                  <strong>Check Room Setup</strong> to populate readiness scores
-                  here.
-                </p>
+              <div className="h-full rounded-xl bg-canvas" />
+            ) : practiceSetups.length === 0 ? (
+              <div className="flex h-full flex-col items-center justify-center rounded-xl border border-dashed border-border-strong bg-canvas text-center">
+                <Compass className="h-6 w-6 text-ink-muted" />
                 <Link
                   href="/practice"
                   className="focus-ring mt-3 rounded-xl bg-sage-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-sage-700"
                 >
-                  Practice Room
+                  Grade Setup
                 </Link>
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={roomChartData}
-                  margin={{ top: 10, right: 16, left: -12, bottom: 0 }}
+                  margin={{ top: 8, right: 12, left: -16, bottom: 0 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#E4DDD2" />
                   <XAxis
@@ -435,16 +309,12 @@ export function SupervisionDashboard({
                     contentStyle={{
                       backgroundColor: "#FFFFFF",
                       border: "1px solid #E4DDD2",
-                      borderRadius: "12px",
+                      borderRadius: "10px",
                       fontSize: "12px",
                     }}
                   />
                   <Legend wrapperStyle={{ fontSize: "12px" }} />
-                  <Bar
-                    dataKey="Overall"
-                    fill="#476556"
-                    radius={[6, 6, 0, 0]}
-                  />
+                  <Bar dataKey="Overall" fill="#476556" radius={[6, 6, 0, 0]} />
                   <Bar dataKey="Room" fill="#7FA087" radius={[6, 6, 0, 0]} />
                   <Bar dataKey="Attire" fill="#526675" radius={[6, 6, 0, 0]} />
                 </BarChart>
@@ -454,211 +324,110 @@ export function SupervisionDashboard({
         </div>
       </section>
 
-      {/* Client Preview & Open Sessions */}
+      {/* Clients & Next Up */}
       <section className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
-          <div className="flex items-center justify-between">
-            <h2 className="font-serif text-xl font-semibold text-ink">
-              Assigned Client Roster
-            </h2>
-            <Link
-              href="/clients"
-              className="focus-ring inline-flex items-center gap-1 text-xs font-semibold text-sage-700 hover:underline"
-            >
-              Inspect all
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:col-span-2">
+          {clients.map((client) => {
+            const latestSession = sessionStates
+              .filter((s) => s.clientId === client.id)
+              .sort((a, b) => b.sessionNumber - a.sessionNumber)[0];
+            const activeTrust =
+              latestSession?.trustScore ?? client.startingTrustScore;
+            const roomSetup = practiceByClient.get(client.id);
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            {clients.map((client) => {
-              const latestSession = sessionStates
-                .filter((s) => s.clientId === client.id)
-                .sort((a, b) => b.sessionNumber - a.sessionNumber)[0];
-              const activeTrust =
-                latestSession?.trustScore ?? client.startingTrustScore;
-              const tier = getTierForTrustScore(client, activeTrust);
-              const clientSlots = evaluated.filter(
-                (a) => a.clientId === client.id
-              );
-              const unlockedCount = clientSlots.filter(
-                (a) => a.isUnlocked
-              ).length;
-              const roomSetup = practiceByClient.get(client.id);
-
-              return (
-                <Link
-                  key={client.id}
-                  href={`/clients/${client.slug}`}
-                  className="focus-ring group flex flex-col justify-between rounded-2xl border border-border bg-surface p-5 shadow-card transition-all hover:border-sage-300 hover:shadow-soft"
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-start gap-3">
-                        <AvatarMark
-                          initials={client.avatarInitials}
-                          tone={client.accentTone}
-                        />
-                        <div>
-                          <h3 className="font-serif text-lg font-semibold text-ink group-hover:text-sage-700">
-                            {client.name}{" "}
-                            <span className="font-sans text-sm font-normal text-ink-muted">
-                              · {client.age}
-                            </span>
-                          </h3>
-                          <p className="text-xs font-medium text-ink-secondary">
-                            {client.archetype}
-                          </p>
-                        </div>
-                      </div>
-                      {roomSetup && (
-                        <Badge variant="sage">
-                          Room {roomSetup.evaluation.overallScore}
-                        </Badge>
-                      )}
+            return (
+              <Link
+                key={client.id}
+                href={`/clients/${client.slug}`}
+                className="focus-ring group flex flex-col justify-between rounded-2xl border border-border bg-surface p-5 shadow-card transition-all hover:border-sage-300 hover:shadow-soft"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-3">
+                    <AvatarMark
+                      initials={client.avatarInitials}
+                      tone={client.accentTone}
+                    />
+                    <div>
+                      <h3 className="font-serif text-lg font-semibold text-ink group-hover:text-sage-700">
+                        {client.name}
+                      </h3>
+                      <p className="text-xs text-ink-muted">
+                        {client.archetype}
+                      </p>
                     </div>
-
-                    <div className="mt-4">
-                      <TrustMeter
-                        score={activeTrust}
-                        label={
-                          latestSession ? "Latest trust" : "Starting trust"
-                        }
-                        showTierTicks={false}
-                        tone={client.accentTone}
-                      />
-                    </div>
-
-                    <p className="mt-3 text-xs leading-relaxed text-ink-secondary">
-                      <strong className="font-semibold text-ink">
-                        Tier {tier.level} ({tier.label}):
-                      </strong>{" "}
-                      {tier.summary}
-                    </p>
                   </div>
+                  {roomSetup && (
+                    <Badge variant="sage">
+                      {roomSetup.evaluation.overallScore}
+                    </Badge>
+                  )}
+                </div>
 
-                  <div className="mt-4 flex items-center justify-between border-t border-border/70 pt-3 text-xs">
-                    <span className="text-ink-muted">
-                      {unlockedCount} of {clientSlots.length} sessions unlocked
-                    </span>
-                    <span className="font-semibold text-sage-700">
-                      Open dossier →
-                    </span>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
+                <div className="mt-5">
+                  <TrustMeter
+                    score={activeTrust}
+                    label="Trust"
+                    showTierTicks={false}
+                    tone={client.accentTone}
+                  />
+                </div>
+              </Link>
+            );
+          })}
         </div>
 
-        {/* Open Sessions & Quick Actions */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="font-serif text-xl font-semibold text-ink">
-              Next Actions
+        <div className="space-y-2.5 rounded-2xl border border-border bg-surface p-4 shadow-card">
+          <div className="mb-1 flex items-center justify-between px-1">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-muted">
+              Up Next
             </h2>
             <Link
               href="/calendar"
-              className="focus-ring inline-flex items-center gap-1 text-xs font-semibold text-sage-700 hover:underline"
+              className="focus-ring text-xs text-sage-700 hover:underline"
             >
-              Calendar
               <CalendarDays className="h-3.5 w-3.5" />
             </Link>
           </div>
 
-          <div className="space-y-3 rounded-2xl border border-border bg-surface p-4 shadow-card">
-            {openSlots.slice(0, 3).map((slot) => {
-              const client = clientById.get(slot.clientId);
-              return (
-                <Link
-                  key={slot.id}
-                  href={`/session/${slot.id}`}
-                  className="focus-ring block rounded-xl border border-border bg-canvas p-3.5 transition-colors hover:border-sage-300 hover:bg-sage-50/40"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="flex items-center gap-1.5 text-sm font-semibold text-ink">
-                      <MessageSquare className="h-3.5 w-3.5 text-sage-600" />
-                      {client?.name} · S{slot.sessionNumber}
-                    </p>
-                    <Badge
-                      variant={slot.status === "scheduled" ? "sage" : "slate"}
-                    >
-                      {slot.status === "scheduled" ? "Scheduled" : "Unlocked"}
-                    </Badge>
-                  </div>
-                  <p className="mt-1 text-xs text-ink-secondary">
-                    {slot.sessionTitle}
+          {openSlots.slice(0, 2).map((slot) => {
+            const client = clientById.get(slot.clientId);
+            return (
+              <Link
+                key={slot.id}
+                href={`/session/${slot.id}`}
+                className="focus-ring flex items-center justify-between rounded-xl border border-border bg-canvas px-3.5 py-2.5 hover:border-sage-300"
+              >
+                <div>
+                  <p className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+                    <MessageSquare className="h-3.5 w-3.5 text-sage-600" />
+                    {client?.name} · S{slot.sessionNumber}
                   </p>
-                  <p className="mt-1 text-[11px] font-medium text-ink-muted">
-                    {slot.dayOfWeek}, {formatShortDate(slot.dateISO)} ·{" "}
-                    {slot.startTime}–{slot.endTime}
+                  <p className="text-[11px] text-ink-muted">
+                    {slot.dayOfWeek}, {formatShortDate(slot.dateISO)}
                   </p>
-                </Link>
-              );
-            })}
-
-            <Link
-              href="/notes"
-              className="focus-ring flex items-center justify-between rounded-xl border border-sage-200 bg-sage-50/60 p-3 text-xs font-semibold text-sage-700 hover:bg-sage-100/70"
-            >
-              <span className="flex items-center gap-2">
-                <FileText className="h-4 w-4" />
-                Upload Handwritten Note
-              </span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-
-            {lockedCount > 0 && (
-              <div className="rounded-xl border border-amberc-200/80 bg-amberc-50/50 p-3 text-xs text-amberc-600">
-                <div className="flex items-start gap-2">
-                  <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                  <span>
-                    {lockedCount} future{" "}
-                    {lockedCount === 1 ? "session remains" : "sessions remain"}{" "}
-                    locked until the prior session and SOAP/DAP note are saved.
-                  </span>
                 </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
+                <ArrowRight className="h-3.5 w-3.5 text-ink-muted" />
+              </Link>
+            );
+          })}
 
-      {/* Complete MVP Roadmap */}
-      <section className="rounded-2xl border border-border bg-surface p-6 shadow-card">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="font-serif text-lg font-semibold text-ink">
-              MVP Build Roadmap
-            </h2>
-            <p className="text-xs text-ink-secondary">
-              All four MVP milestones are complete — longitudinal training loop
-              is live end to end.
+          <Link
+            href="/notes"
+            className="focus-ring flex items-center justify-between rounded-xl border border-sage-200 bg-sage-50/60 px-3.5 py-2.5 text-xs font-semibold text-sage-700 hover:bg-sage-100/70"
+          >
+            <span className="flex items-center gap-2">
+              <FileText className="h-3.5 w-3.5" />
+              Upload Note
+            </span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+
+          {lockedCount > 0 && (
+            <p className="flex items-center gap-1.5 px-1 pt-1 text-[11px] text-ink-muted">
+              <Lock className="h-3 w-3 text-amberc-600" />
+              {lockedCount} locked
             </p>
-          </div>
-          <Badge variant="sage">Milestones 1–4 Complete</Badge>
-        </div>
-
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          {MILESTONE_STATUS.map((milestone) => (
-            <div
-              key={milestone.id}
-              className="rounded-xl border border-sage-300 bg-sage-50/60 p-4"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-sage-700">
-                  {milestone.id}
-                </span>
-                <CheckCircle2 className="h-4 w-4 text-sage-600" />
-              </div>
-              <p className="mt-2 text-sm font-semibold text-ink">
-                {milestone.title}
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
-                {milestone.description}
-              </p>
-            </div>
-          ))}
+          )}
         </div>
       </section>
     </div>

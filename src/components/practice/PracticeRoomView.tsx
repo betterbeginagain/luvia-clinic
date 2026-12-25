@@ -176,7 +176,7 @@ export function PracticeRoomView({ clients }: PracticeRoomViewProps) {
       <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 shadow-card sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="mr-1 text-xs font-medium text-ink-muted">
-            Active client profile:
+            Client:
           </span>
           {clients.map((client) => {
             const active = client.id === activeClient.id;
@@ -203,9 +203,7 @@ export function PracticeRoomView({ clients }: PracticeRoomViewProps) {
                     {client.name}
                   </p>
                   <p className="text-[10px] text-ink-muted">
-                    {saved
-                      ? `Last score: ${saved.evaluation.overallScore}/100`
-                      : "Not graded yet"}
+                    {saved ? `${saved.evaluation.overallScore}/100` : "Unscored"}
                   </p>
                 </div>
               </button>
@@ -396,16 +394,11 @@ export function PracticeRoomView({ clients }: PracticeRoomViewProps) {
           <section className="rounded-2xl border border-border bg-surface p-5 shadow-card">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="flex items-center gap-2 font-serif text-lg font-semibold text-ink">
+                <h2 className="flex items-center gap-2 font-serif text-base font-semibold text-ink">
                   <Shirt className="h-4 w-4 text-sage-600" />
-                  Wardrobe &amp; Attire Selector
+                  Attire
                 </h2>
-                <p className="mt-0.5 text-xs text-ink-secondary">
-                  Choose attire that balances professionalism, warmth, and
-                  healthy boundaries for {activeClient.name}.
-                </p>
               </div>
-              <Badge variant="neutral">4 Presets</Badge>
             </div>
 
             <AttireSelector
@@ -420,15 +413,9 @@ export function PracticeRoomView({ clients }: PracticeRoomViewProps) {
           <div className="rounded-2xl border border-border bg-surface p-5 shadow-soft">
             <div className="flex items-start justify-between gap-3 border-b border-border/80 pb-4">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-sage-600">
-                  Deterministic Readiness Audit
-                </p>
-                <h2 className="mt-0.5 font-serif text-lg font-semibold text-ink">
-                  Feedback for {activeClient.name}
+                <h2 className="font-serif text-lg font-semibold text-ink">
+                  {activeClient.name} Audit
                 </h2>
-                <p className="text-xs text-ink-secondary">
-                  {activeClient.archetype}
-                </p>
               </div>
               {evaluation && (
                 <Badge
@@ -448,17 +435,8 @@ export function PracticeRoomView({ clients }: PracticeRoomViewProps) {
             {!evaluation ? (
               <div className="py-10 text-center">
                 <Eye className="mx-auto h-8 w-8 text-ink-muted" />
-                <p className="mt-3 font-serif text-base font-semibold text-ink">
-                  Ready to evaluate your room
-                </p>
-                <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
-                  Arrange the chairs, desk, door, and plant, pick your attire,
-                  then click{" "}
-                  <strong className="font-semibold text-ink">
-                    Check Room Setup
-                  </strong>{" "}
-                  to see how your choices affect perceived safety and power
-                  dynamics.
+                <p className="mt-3 text-xs text-ink-muted">
+                  Run check to score layout &amp; attire
                 </p>
                 <button
                   type="button"
@@ -472,10 +450,8 @@ export function PracticeRoomView({ clients }: PracticeRoomViewProps) {
             ) : (
               <div className="mt-4 space-y-5">
                 {isDirtySinceCheck && (
-                  <div className="rounded-xl border border-amberc-200 bg-amberc-50/60 px-3 py-2 text-[11px] font-medium text-amberc-600">
-                    Room or attire modified — click{" "}
-                    <strong>Check Room Setup</strong> to refresh your saved
-                    score.
+                  <div className="rounded-xl border border-amberc-200 bg-amberc-50/60 px-3 py-1.5 text-[11px] font-medium text-amberc-600">
+                    Unsaved changes — re-check to update
                   </div>
                 )}
 
@@ -558,13 +534,13 @@ export function PracticeRoomView({ clients }: PracticeRoomViewProps) {
 
           {/* Client Sensitivity Quick Card */}
           <div className="rounded-2xl border border-border bg-surface p-4 shadow-card">
-            <h3 className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-muted">
-              {activeClient.name}&rsquo;s Baseline Sensitivities
+            <h3 className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-muted">
+              {activeClient.name} Tip
             </h3>
-            <p className="mt-2 text-xs leading-relaxed text-ink-secondary">
+            <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
               {activeClient.slug === "nethmi"
-                ? "Avoidant students often feel scrutinized in face-to-face layouts or behind desks. Aim for ~45° open seating, calm greenery, and warm Smart Casual attire."
-                : "Guarded veterans and working parents value clear structure, personal space, unpretentious credibility, and an unobstructed sightline to the room exit."}
+                ? "45° open seating, no desk barrier, Smart Casual."
+                : "Clear door sightline, personal buffer, grounded attire."}
             </p>
           </div>
         </aside>

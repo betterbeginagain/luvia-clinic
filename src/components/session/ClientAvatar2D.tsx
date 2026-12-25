@@ -455,24 +455,15 @@ export function ClientAvatar2D({
         )}
       </div>
 
-      {/* Emotional-state hint reveal (hidden when hint toggle is OFF) */}
-      <div className="mt-3 min-h-[52px] w-full max-w-[300px] text-center">
-        {showHint ? (
-          <div className="space-y-1.5">
-            <Badge variant={expr.badgeVariant}>
-              Emotional cue: {expr.label}
-            </Badge>
-            <p className="text-[11px] leading-relaxed text-ink-secondary">
-              {expr.cue}
-            </p>
-          </div>
-        ) : (
-          <p className="pt-2 text-[11px] italic text-ink-muted">
-            Observe posture and expression directly. Toggle emotional hints if
-            you want guided cues.
+      {/* Optional emotional-state hint badge (hidden by default) */}
+      {showHint && (
+        <div className="mt-3 flex flex-col items-center gap-1 text-center">
+          <Badge variant={expr.badgeVariant}>{expr.label}</Badge>
+          <p className="max-w-[260px] text-[11px] text-ink-secondary">
+            {expr.cue}
           </p>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

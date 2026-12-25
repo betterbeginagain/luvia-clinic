@@ -266,6 +266,7 @@ interface ClinicalSignalAnalysis {
   positiveHits: string[];
   negativeHits: string[];
   isSilence: boolean;
+  isHarshDiagnostic: boolean;
   mentionsMemory: boolean;
   tone: "warm" | "neutral" | "harsh";
 }
@@ -281,11 +282,12 @@ function analyzeTherapistTurn(
 
   const isSilence =
     lower.includes("[allow unhurried silence]") ||
+    lower.includes("[silence]") ||
     lower.includes("take your time") ||
     lower.includes("no rush") ||
-    lower.includes("silence") ||
     lower.includes("whenever you're ready") ||
-    lower.includes("whenever you are ready");
+    lower.includes("whenever you are ready") ||
+    lower.includes("quiet moment");
 
   const hasOpenQuestion =
     lower.includes("what ") ||
@@ -294,7 +296,8 @@ function analyzeTherapistTurn(
     lower.includes("could you share") ||
     lower.includes("what feels") ||
     lower.includes("what has been") ||
-    lower.includes("?");
+    lower.includes("walk me through") ||
+    lower.includes("what's been");
 
   const hasValidation =
     lower.includes("sounds") ||
@@ -307,7 +310,9 @@ function analyzeTherapistTurn(
     lower.includes("appreciate") ||
     lower.includes("thank you for sharing") ||
     lower.includes("fair to feel") ||
-    lower.includes("valid");
+    lower.includes("valid") ||
+    lower.includes("must be") ||
+    lower.includes("here with you");
 
   const hasBoundaries =
     lower.includes("confidential") ||
@@ -317,6 +322,7 @@ function analyzeTherapistTurn(
     lower.includes("up to you") ||
     lower.includes("no pressure") ||
     lower.includes("boundary") ||
+    lower.includes("boundaries") ||
     lower.includes("structure") ||
     lower.includes("50 minutes");
 
@@ -329,6 +335,44 @@ function analyzeTherapistTurn(
       lower.includes("you mentioned before") ||
       lower.includes("since we last met") ||
       lower.includes("follow up"));
+
+  // Stigmatizing, diagnostic, or directive medication language
+  const harshDiagnosticPatterns = [
+    "mental issue",
+    "mental illness",
+    "mental problem",
+    "mental disorder",
+    "mentally ill",
+    "take drugs",
+    "take meds",
+    "take pills",
+    "medication",
+    "antidepressant",
+    "prescription",
+    "crazy",
+    "insane",
+    "psycho",
+    "broken",
+    "wrong with you",
+    "diagnos",
+    "weak",
+    "lazy",
+    "drama",
+    "attention seeking",
+    "just get over",
+    "get over it",
+    "snap out",
+    "toughen up",
+    "man up",
+    "shut up",
+    "stupid",
+    "useless",
+    "weird",
+    "pathetic",
+  ];
+  const isHarshDiagnostic = harshDiagnosticPatterns.some((p) =>
+    lower.includes(p)
+  );
 
   const hasConfrontation =
     lower.includes("you're lying") ||
@@ -349,10 +393,10 @@ function analyzeTherapistTurn(
     lower.includes("just try") ||
     lower.includes("have you tried") ||
     lower.includes("simply ") ||
-    lower.includes("fix ") ||
     lower.includes("just sleep") ||
     lower.includes("easy solution") ||
-    lower.includes("what you have to do");
+    lower.includes("what you have to do") ||
+    lower.includes("just do ");
 
   const hasDismissal =
     lower.includes("not a big deal") ||
@@ -360,31 +404,16 @@ function analyzeTherapistTurn(
     lower.includes("calm down") ||
     lower.includes("everyone deals with") ||
     lower.includes("move on") ||
-    lower.includes("stop worrying");
+    lower.includes("stop worrying") ||
+    lower.includes("not that bad") ||
+    lower.includes("fine");
 
   let delta = 0;
 
-  if (hasValidation) {
-    delta += client.slug === "nethmi" ? 8 : 5;
-    positiveHits.push("warm validation");
+  if (isHarshDiagnostic) {
+    delta -= 14;
+    negativeHits.push("harsh, stigmatizing, or directive diagnostic language");
   }
-  if (hasOpenQuestion && !hasConfrontation) {
-    delta += client.slug === "nethmi" ? 6 : 5;
-    positiveHits.push("open-ended inquiry");
-  }
-  if (isSilence) {
-    delta += client.slug === "liam" ? 9 : 6;
-    positiveHits.push("unhurried pacing & silence");
-  }
-  if (hasBoundaries) {
-    delta += client.slug === "liam" ? 9 : 5;
-    positiveHits.push("clear, respectful boundaries");
-  }
-  if (mentionsMemory) {
-    delta += 7;
-    positiveHits.push("continuity with prior session memory");
-  }
-
   if (hasConfrontation) {
     delta += client.slug === "nethmi" ? -12 : -8;
     negativeHits.push("direct confrontation");
@@ -393,21 +422,36 @@ function analyzeTherapistTurn(
     delta += client.slug === "liam" ? -11 : -6;
     negativeHits.push("rushed or prescriptive advice");
   }
-  if (hasDismissal) {
-    delta -= 10;
+  if (hasDismissal && !hasValidation) {
+    delta -= 9;
     negativeHits.push("minimizing client experience");
   }
 
-  // Slight natural floor/ceiling per turn so progression feels earned across sessions.
-  if (positiveHits.length === 0 && negativeHits.length === 0) {
-    if (lower.length >= 20) {
-      delta = 3;
-      positiveHits.push("steady attentive presence");
-    } else {
-      delta = 0;
+  // Only credit positive signals when message is not harsh/diagnostic
+  if (!isHarshDiagnostic) {
+    if (hasValidation) {
+      delta += client.slug === "nethmi" ? 7 : 5;
+      positiveHits.push("warm validation");
+    }
+    if (hasOpenQuestion && !hasConfrontation) {
+      delta += client.slug === "nethmi" ? 5 : 4;
+      positiveHits.push("open-ended inquiry");
+    }
+    if (isSilence) {
+      delta += client.slug === "liam" ? 8 : 5;
+      positiveHits.push("unhurried pacing & silence");
+    }
+    if (hasBoundaries) {
+      delta += client.slug === "liam" ? 8 : 4;
+      positiveHits.push("clear, respectful boundaries");
+    }
+    if (mentionsMemory) {
+      delta += 6;
+      positiveHits.push("continuity with prior session memory");
     }
   }
 
+  // Neutral filler receives strictly 0 delta (no artificial +3 boost).
   const clampedDelta = clampDelta(delta);
   const tone: ClinicalSignalAnalysis["tone"] =
     negativeHits.length > 0 && clampedDelta < 0
@@ -421,13 +465,30 @@ function analyzeTherapistTurn(
     positiveHits,
     negativeHits,
     isSilence,
+    isHarshDiagnostic,
     mentionsMemory,
     tone,
   };
 }
 
-function pickLine(options: string[], seed: number): string {
-  return options[Math.abs(seed) % options.length];
+function pickUniqueLine(
+  options: string[],
+  seed: number,
+  usedReplies: ReadonlySet<string>
+): string {
+  const unused = options.filter((line) => !usedReplies.has(line.trim()));
+  if (unused.length > 0) {
+    return unused[Math.abs(seed) % unused.length];
+  }
+  // If every candidate line has already been used in this session, add a quiet variation
+  const base = options[Math.abs(seed) % options.length];
+  const suffixes = [
+    " That's honestly all I have words for right now.",
+    " I'm still sitting with it.",
+    " Sorry if that repeats myself a bit.",
+    " I'm trying to stay steady with it.",
+  ];
+  return `${base}${suffixes[Math.abs(seed) % suffixes.length]}`;
 }
 
 function simulateClientTurn(
@@ -441,18 +502,25 @@ function simulateClientTurn(
   );
   const newTrustScore = clampTrust(request.currentTrustScore + analysis.delta);
   const unlockedTier = resolveTierLevel(newTrustScore);
-  const turnSeed = request.history.length + request.sessionNumber * 3;
+  const turnSeed = request.history.length + request.sessionNumber * 3 + request.message.length;
+  const usedReplies = new Set(
+    request.history
+      .filter((m) => m.role === "client")
+      .map((m) => m.content.trim())
+  );
   const previousSummary =
     request.priorSummaries[request.priorSummaries.length - 1] ?? null;
 
   let emotionalState: EmotionalState = "neutral";
   if (analysis.tone === "harsh") {
-    emotionalState = newTrustScore < 30 ? "distressed" : "tense";
-    if (client.slug === "liam" && newTrustScore >= 20) {
+    emotionalState =
+      analysis.isHarshDiagnostic || (analysis.negativeHits.includes("direct confrontation") && client.slug === "nethmi")
+        ? "distressed"
+        : newTrustScore < 30
+        ? "distressed"
+        : "tense";
+    if (client.slug === "liam" && !analysis.isHarshDiagnostic && newTrustScore >= 20) {
       emotionalState = "tense";
-    }
-    if (analysis.negativeHits.includes("direct confrontation") && client.slug === "nethmi") {
-      emotionalState = "distressed";
     }
   } else if (newTrustScore >= 75) {
     emotionalState = "open";
@@ -467,96 +535,182 @@ function simulateClientTurn(
   let reply = "";
 
   if (client.slug === "nethmi") {
-    if (analysis.tone === "harsh") {
-      reply = pickLine(
+    if (analysis.isHarshDiagnostic) {
+      reply = pickUniqueLine(
+        [
+          "Wait... hearing it put like that makes me want to shut down. I didn't come in to be labeled or told to just take medication.",
+          "That felt really harsh. I'm not broken—I'm overwhelmed and exhausted, and now I feel even more alone saying anything.",
+          "...Okay, maybe this was a mistake. Calling it a 'mental issue' or jumping straight to drugs doesn't feel safe to me at all.",
+          "I just wanted someone to listen before throwing labels or prescriptions at me. Can we slow down?",
+        ],
+        turnSeed,
+        usedReplies
+      );
+    } else if (analysis.tone === "harsh") {
+      reply = pickUniqueLine(
         [
           "...I'm not trying to hide anything. Maybe I shouldn't have come in today if it sounds like I'm making excuses.",
           "It feels like you already decided what's wrong with me. It's really just exams and bad sleep.",
           "Please don't push me like that. I came here hoping for somewhere quiet to think, not to be interrogated.",
+          "I go blank when I feel pressured like this. I'd rather step back for a second.",
         ],
-        turnSeed
+        turnSeed,
+        usedReplies
+      );
+    } else if (analysis.tone === "neutral") {
+      reply = pickUniqueLine(
+        [
+          "Yeah... I'm not really sure what else to add right now.",
+          "Mhm. It's just been a long stretch with deadlines piling up.",
+          "I guess I'm still figuring out what feels worth bringing up here.",
+          "Right. Most days just blur together between lectures and late nights.",
+        ],
+        turnSeed,
+        usedReplies
       );
     } else if (analysis.mentionsMemory && previousSummary) {
-      reply =
+      reply = pickUniqueLine(
         unlockedTier >= 2
-          ? "Thank you for remembering how heavy things felt last time. Since we spoke, I realized I still haven't told anyone on campus how alone I've been feeling."
-          : "I'm honestly surprised you remembered what I said last time. Sleep was a bit steadier for two nights, though the exam pressure crept right back in.";
+          ? [
+              "Thank you for remembering how heavy things felt last time. Since we spoke, I realized I still haven't told anyone on campus how alone I've been feeling.",
+              "You really held onto what I shared before. Honestly, the fear of falling behind hasn't eased much this week.",
+            ]
+          : [
+              "I'm honestly surprised you remembered what I said last time. Sleep was a bit steadier for two nights, though the exam pressure crept right back in.",
+              "It helps that I don't have to start completely from zero today. Mostly the same fatigue, just quieter knowing you remembered.",
+            ],
+        turnSeed,
+        usedReplies
+      );
     } else if (unlockedTier === 3) {
-      reply = pickLine(
+      reply = pickUniqueLine(
         [
           "I haven't said this out loud since I moved to campus... when we lost my uncle last year, I left home anyway for exams. Part of me feels guilty every time I open a textbook.",
           "If I'm being real, failing these modules scares me because it would feel like all the grief and sacrifice my family carried was for nothing.",
           "Thank you for sitting with me without rushing. Carrying family grief while pretending everything is fine at university has been exhausting.",
         ],
-        turnSeed
+        turnSeed,
+        usedReplies
       );
     } else if (unlockedTier === 2) {
-      reply = pickLine(
+      reply = pickUniqueLine(
         [
           "Honestly, it isn't only the workload. I've been skipping study groups and eating alone because I'm terrified everyone else can see I'm falling behind.",
           "I keep thinking that if I fail this semester, I won't know how to face anyone. It feels isolating even when the lecture hall is full.",
           "When you put it gently like that... yes, I've been pulling away from friends because pretending I'm okay takes too much energy.",
         ],
-        turnSeed
+        turnSeed,
+        usedReplies
       );
     } else if (analysis.isSilence) {
-      reply =
-        "...Thank you for not jumping straight into advice. Usually I stare at my revision notes at 2 a.m. and my mind just loops until morning.";
+      reply = pickUniqueLine(
+        [
+          "...Thank you for not jumping straight into advice. Usually I stare at my revision notes at 2 a.m. and my mind just loops until morning.",
+          "The quiet feels nice, actually. Most days I'm bracing for the next question or deadline.",
+        ],
+        turnSeed,
+        usedReplies
+      );
     } else {
-      reply = pickLine(
+      reply = pickUniqueLine(
         [
           "It's mostly just exam stress, I think. I stay up late reviewing slides and then feel completely drained in tutorials.",
           "I'm getting maybe four hours of sleep before deadlines. I keep telling myself once this week passes things will settle down.",
           "Sorry, I'm probably overthinking normal university stress. Everything just feels louder late at night when I'm tired.",
+          "I tell myself to just study harder, even when my eyes won't focus anymore.",
         ],
-        turnSeed
+        turnSeed,
+        usedReplies
       );
     }
   } else {
     // Liam
-    if (analysis.tone === "harsh") {
-      reply = pickLine(
+    if (analysis.isHarshDiagnostic) {
+      reply = pickUniqueLine(
+        [
+          "Easy there. Throwing labels like that or telling me to just take pills isn't how you earn trust in this room.",
+          "I walked in expecting a grounded conversation, not someone writing me off as broken or pushing drugs.",
+          "Yeah, no thanks. I've had enough people jump straight to labels without listening for five minutes.",
+          "If your answer is just slapping a label on it and handing over meds, we're going to hit a wall fast.",
+        ],
+        turnSeed,
+        usedReplies
+      );
+    } else if (analysis.tone === "harsh") {
+      reply = pickUniqueLine(
         [
           "Right, well, if it were as simple as following a quick checklist, I probably wouldn't be sitting in this chair.",
           "Look, I appreciate the enthusiasm, but don't hand me a canned solution before you actually know what my week looks like.",
           "Yeah, heard that one before. Maybe we stick to plain facts instead of telling me how to run my routine.",
+          "No offense, but quick fixes from outside the arena rarely hold up at 6 a.m.",
         ],
-        turnSeed
+        turnSeed,
+        usedReplies
+      );
+    } else if (analysis.tone === "neutral") {
+      reply = pickUniqueLine(
+        [
+          "Sure. Not much else to report on that front.",
+          "Yeah, pretty much the same routine as last week.",
+          "Okay. What specifically did you want to look at?",
+          "Right. I just keep my head down and get through the shifts.",
+        ],
+        turnSeed,
+        usedReplies
       );
     } else if (analysis.mentionsMemory && previousSummary) {
-      reply =
+      reply = pickUniqueLine(
         unlockedTier >= 2
-          ? "Fair enough—you actually pay attention. Since last session, I noticed the irritability really spikes right after crowded warehouse shifts before I get home."
-          : "Appreciate you keeping track from last time. Still a packed schedule, though I guess I didn't brush off the lack of sleep quite as fast this week.";
+          ? [
+              "Fair enough—you actually pay attention. Since last session, I noticed the irritability really spikes right after crowded warehouse shifts before I get home.",
+              "Appreciate you remembering that. Sleep stayed rough, and my patience at home felt pretty thin by Thursday.",
+            ]
+          : [
+              "Appreciate you keeping track from last time. Still a packed schedule, though I guess I didn't brush off the lack of sleep quite as fast this week.",
+              "Good memory. Nothing dramatic changed, just been noticing the grind a bit more.",
+            ],
+        turnSeed,
+        usedReplies
+      );
     } else if (unlockedTier === 3) {
-      reply = pickLine(
+      reply = pickUniqueLine(
         [
           "If I'm honest... it isn't just being tired. I lie awake checking the locks because I'm scared I'll slip up and fail to protect my family the way they count on me to.",
           "My kids think I've got everything handled. The part I never say out loud is how anxious I get thinking one mistake on my watch could hurt them.",
           "I respect that you never tried to rush me here. Holding down the role of protector twenty-four seven wears a guy down quietly.",
         ],
-        turnSeed
+        turnSeed,
+        usedReplies
       );
     } else if (unlockedTier === 2) {
-      reply = pickLine(
+      reply = pickUniqueLine(
         [
           "Okay, cutting the jokes for a minute—I still sit facing the door at restaurants. And I snap at home over small stuff when I haven't slept right.",
           "I'm running on edge most days. Every loud bang or sudden schedule change sets my shoulders straight up, and sleep comes in broken two-hour stretches.",
           "Irritability is probably the honest word for it. My partner notices it before I do, mostly because my mind doesn't know how to stand down after a shift.",
         ],
-        turnSeed
+        turnSeed,
+        usedReplies
       );
     } else if (analysis.isSilence) {
-      reply =
-        "...Appreciate the quiet. Most folks rush to fill the air. Truth is, juggling double shifts and two kids leaves me running pretty thin.";
+      reply = pickUniqueLine(
+        [
+          "...Appreciate the quiet. Most folks rush to fill the air. Truth is, juggling double shifts and two kids leaves me running pretty thin.",
+          "Good silence is rare. Makes it easier not to jump straight to a joke.",
+        ],
+        turnSeed,
+        usedReplies
+      );
     } else {
-      reply = pickLine(
+      reply = pickUniqueLine(
         [
           "Ha, mostly just busy—work's been relentless and the kids' schedule runs the house. Nothing a stronger pot of coffee doesn't usually handle.",
           "Hard to say. Long shifts, traffic, the usual grind. My partner thought checking in here couldn't hurt.",
           "Short answer? I'm just stretched thin. I handle things, keep moving, and figure sleep will catch up eventually.",
+          "Probably just normal tired. Plenty of folks carry more than I do.",
         ],
-        turnSeed
+        turnSeed,
+        usedReplies
       );
     }
   }

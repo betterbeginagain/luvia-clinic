@@ -13,11 +13,7 @@ export default async function NotesPage({ searchParams }: NotesPageProps) {
 
   return (
     <div>
-      <PageHeader
-        eyebrow="Session Notes · Milestone 4"
-        title="Handwritten Session Note Portfolio"
-        description="Capture or upload photos of your physical notebook after each session, tag them SOAP or DAP, and complete a self-reflection checklist. Saving a note automatically unlocks the next appointment."
-      />
+      <PageHeader title="Session Notes" />
       <SessionNotesView
         clients={clients}
         seedAppointments={appointments}

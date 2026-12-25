@@ -198,14 +198,14 @@ export function AppointmentCalendarView({
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-[11px] text-ink-secondary">
+        <div className="flex flex-wrap items-center gap-3 text-[11px] font-medium text-ink-muted">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-sage-500" />
-            Scheduled / Completed
+            Booked
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-slatec-500" />
-            Unlocked
+            Open
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-amberc-500" />
@@ -215,10 +215,10 @@ export function AppointmentCalendarView({
             <button
               type="button"
               onClick={handleReset}
-              className="focus-ring inline-flex items-center gap-1 rounded-full border border-border bg-canvas px-2.5 py-1 text-[11px] font-semibold text-ink hover:bg-surface-muted"
+              className="focus-ring inline-flex items-center gap-1 rounded-full border border-border bg-canvas px-2.5 py-0.5 text-[11px] font-semibold text-ink hover:bg-surface-muted"
             >
               <RotateCcw className="h-3 w-3" />
-              Reset Seed State
+              Reset
             </button>
           )}
         </div>
@@ -228,11 +228,10 @@ export function AppointmentCalendarView({
       <section className="rounded-2xl border border-border bg-surface p-5 shadow-card">
         <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="font-serif text-base font-semibold text-ink">
-            Longitudinal Progression Chain
+            Session Chain
           </h2>
           <p className="text-xs text-ink-muted">
-            Session 2+ unlocks only when the previous session &amp; note are
-            both complete
+            Prior session + note unlocks next
           </p>
         </div>
 

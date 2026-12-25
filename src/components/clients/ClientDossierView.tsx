@@ -42,18 +42,18 @@ export function ClientDossierView({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/clients"
-          className="focus-ring inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-3.5 py-2 text-xs font-semibold text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink"
+          className="focus-ring inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-3.5 py-2 text-xs font-semibold text-ink-secondary hover:text-ink"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Client Roster
+          Clients
         </Link>
 
         <Link
           href={`/calendar?client=${client.slug}`}
-          className="focus-ring inline-flex items-center gap-2 rounded-xl bg-sage-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-sage-700"
+          className="focus-ring inline-flex items-center gap-2 rounded-xl bg-sage-600 px-4 py-2 text-xs font-semibold text-white hover:bg-sage-700"
         >
           <CalendarDays className="h-3.5 w-3.5" />
-          Open {client.name}&rsquo;s Calendar
+          Calendar
         </Link>
       </div>
 
@@ -67,17 +67,14 @@ export function ClientDossierView({
               size="lg"
             />
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-sage-600">
-                Client Clinical Dossier
-              </p>
-              <h1 className="mt-1 font-serif text-3xl font-semibold text-ink">
+              <h1 className="font-serif text-3xl font-semibold text-ink">
                 {client.name}{" "}
                 <span className="font-sans text-lg font-normal text-ink-muted">
-                  · Age {client.age}
+                  · {client.age}
                 </span>
               </h1>
-              <p className="mt-1 text-sm font-medium text-ink-secondary">
-                {client.archetype} — {client.roleSummary}
+              <p className="mt-1 text-sm text-ink-secondary">
+                {client.archetype}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Badge variant={client.accentTone === "sage" ? "sage" : "slate"}>
@@ -130,15 +127,9 @@ export function ClientDossierView({
 
       {/* Progressive Disclosure Ladder */}
       <section className="space-y-4">
-        <div>
-          <h2 className="font-serif text-xl font-semibold text-ink">
-            Progressive Disclosure Ladder
-          </h2>
-          <p className="mt-1 text-sm text-ink-secondary">
-            Disclosure evolves across appointments as trust builds. AI dialogue
-            enforcement activates in Milestone 2.
-          </p>
-        </div>
+        <h2 className="font-serif text-xl font-semibold text-ink">
+          Disclosure Tiers
+        </h2>
 
         <div className="grid gap-4 md:grid-cols-3">
           {client.disclosureTiers.map((tier) => {
@@ -251,9 +242,14 @@ export function ClientDossierView({
       <section className="rounded-2xl border border-border bg-surface p-6 shadow-card">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-serif text-lg font-semibold text-ink">
-            Environment &amp; Attire Profile
+            Environment &amp; Attire
           </h2>
-          <Badge variant="neutral">Used in Practice Room · M3</Badge>
+          <Link
+            href="/practice"
+            className="focus-ring text-xs font-semibold text-sage-700 hover:underline"
+          >
+            Practice Room →
+          </Link>
         </div>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div className="flex items-start gap-3 rounded-xl border border-border bg-canvas p-4">
@@ -292,20 +288,14 @@ export function ClientDossierView({
       {/* Client Session Sequence */}
       <section className="rounded-2xl border border-border bg-surface p-6 shadow-card">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="font-serif text-lg font-semibold text-ink">
-              Longitudinal Session Sequence
-            </h2>
-            <p className="text-xs text-ink-secondary">
-              Sessions 2–4 remain locked until the prior session and SOAP/DAP
-              post-session note are completed.
-            </p>
-          </div>
+          <h2 className="font-serif text-lg font-semibold text-ink">
+            Sessions
+          </h2>
           <Link
             href={`/calendar?client=${client.slug}`}
             className="focus-ring text-xs font-semibold text-sage-700 hover:underline"
           >
-            Manage in Calendar
+            Calendar →
           </Link>
         </div>
 

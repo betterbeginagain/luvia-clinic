@@ -275,39 +275,21 @@ export function SessionNotesView({
       {/* Summary Strip */}
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-2xl border border-border bg-surface p-4 shadow-card">
-          <p className="text-xs font-medium text-ink-muted">
-            Portfolio Notes Saved
-          </p>
-          <p className="mt-1.5 font-serif text-2xl font-semibold text-ink">
+          <p className="text-xs font-medium text-ink-muted">Saved Notes</p>
+          <p className="mt-1 font-serif text-2xl font-semibold text-ink">
             {savedNotes.length}
           </p>
-          <p className="text-[11px] text-ink-secondary">
-            Stored locally · No OCR grading
+        </div>
+        <div className="rounded-2xl border border-border bg-surface p-4 shadow-card">
+          <p className="text-xs font-medium text-ink-muted">Streak</p>
+          <p className="mt-1 font-serif text-2xl font-semibold text-sage-700">
+            {streakDays}d
           </p>
         </div>
         <div className="rounded-2xl border border-border bg-surface p-4 shadow-card">
-          <p className="text-xs font-medium text-ink-muted">
-            Active Note Streak
-          </p>
-          <p className="mt-1.5 font-serif text-2xl font-semibold text-sage-700">
-            {streakDays}{" "}
-            <span className="font-sans text-sm font-normal text-ink-muted">
-              {streakDays === 1 ? "day" : "days"}
-            </span>
-          </p>
-          <p className="text-[11px] text-ink-secondary">
-            Consecutive logging days
-          </p>
-        </div>
-        <div className="rounded-2xl border border-border bg-surface p-4 shadow-card">
-          <p className="text-xs font-medium text-ink-muted">
-            Calendar Unlock Rule
-          </p>
-          <p className="mt-1.5 text-sm font-semibold text-ink">
-            Auto-sync enabled
-          </p>
-          <p className="mt-0.5 text-[11px] text-ink-secondary">
-            Saving a note unlocks Session N+1 once Session N is completed
+          <p className="text-xs font-medium text-ink-muted">Format</p>
+          <p className="mt-1 text-sm font-semibold text-ink">
+            SOAP / DAP · No OCR
           </p>
         </div>
       </div>
@@ -320,11 +302,8 @@ export function SessionNotesView({
         {/* Left: Notebook Photo + Client/Session + Format */}
         <section className="space-y-5 rounded-2xl border border-border bg-surface p-6 shadow-soft">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-sage-600">
-              New Portfolio Entry
-            </p>
-            <h2 className="mt-0.5 font-serif text-xl font-semibold text-ink">
-              Upload Handwritten Session Note
+            <h2 className="font-serif text-lg font-semibold text-ink">
+              Upload Note
             </h2>
           </div>
 
@@ -473,13 +452,7 @@ export function SessionNotesView({
               >
                 <ImagePlus className="h-8 w-8 text-sage-600" />
                 <p className="mt-3 text-sm font-semibold text-ink">
-                  {isProcessingImage
-                    ? "Processing photo..."
-                    : "Drop a photo of your handwritten notes here"}
-                </p>
-                <p className="mt-1 max-w-sm text-xs text-ink-secondary">
-                  Stored purely as a clinical portfolio image — never graded
-                  with OCR.
+                  {isProcessingImage ? "Processing..." : "Drop notebook photo"}
                 </p>
                 <div className="mt-4 flex flex-wrap justify-center gap-2.5">
                   <button
@@ -508,14 +481,9 @@ export function SessionNotesView({
         <section className="flex flex-col justify-between space-y-5 rounded-2xl border border-border bg-surface p-6 shadow-soft">
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-sage-600">
-                  Post-Session Reflection
-                </p>
-                <h2 className="mt-0.5 font-serif text-lg font-semibold text-ink">
-                  Self-Reflection Checklist
-                </h2>
-              </div>
+              <h2 className="font-serif text-lg font-semibold text-ink">
+                Reflection
+              </h2>
               <Badge variant={checkedCount >= 4 ? "sage" : "neutral"}>
                 {checkedCount} / {REFLECTION_CHECKLIST_PROMPTS.length}
               </Badge>
@@ -597,7 +565,7 @@ export function SessionNotesView({
               className="focus-ring flex w-full items-center justify-center gap-2 rounded-xl bg-sage-600 px-5 py-3 text-xs font-semibold text-white shadow-card transition-colors hover:bg-sage-700 disabled:opacity-60"
             >
               <FileText className="h-4 w-4" />
-              Save {format} Note &amp; Update Unlock Status
+              Save {format} Note
             </button>
           </div>
         </section>
@@ -606,15 +574,9 @@ export function SessionNotesView({
       {/* Saved Portfolio Notes Gallery */}
       <section className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="font-serif text-xl font-semibold text-ink">
-              Handwritten Note Portfolio
-            </h2>
-            <p className="text-xs text-ink-secondary">
-              Review archived notebook scans tagged by SOAP/DAP format and
-              linked appointment.
-            </p>
-          </div>
+          <h2 className="font-serif text-xl font-semibold text-ink">
+            Portfolio
+          </h2>
 
           <div className="flex flex-wrap gap-2">
             <button
@@ -647,15 +609,9 @@ export function SessionNotesView({
         </div>
 
         {filteredNotes.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border-strong bg-surface/60 px-6 py-12 text-center">
-            <Lock className="mx-auto h-7 w-7 text-ink-muted" />
-            <p className="mt-3 font-serif text-base font-semibold text-ink">
-              No handwritten notes uploaded yet
-            </p>
-            <p className="mt-1 text-xs text-ink-secondary">
-              Upload your first notebook photo above to build your portfolio and
-              unlock subsequent appointments automatically.
-            </p>
+          <div className="rounded-2xl border border-dashed border-border-strong bg-surface/60 px-6 py-10 text-center">
+            <Lock className="mx-auto h-6 w-6 text-ink-muted" />
+            <p className="mt-2 text-xs text-ink-muted">No notes yet</p>
           </div>
         ) : (
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">

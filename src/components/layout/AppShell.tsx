@@ -13,12 +13,12 @@ export function AppShell({ children }: AppShellProps) {
 
   return (
     <div className="flex min-h-screen bg-canvas text-ink">
-      {/* Desktop persistent sidebar */}
+      {/* Desktop sidebar */}
       <div className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex">
         <Sidebar />
       </div>
 
-      {/* Mobile slide-over drawer */}
+      {/* Mobile drawer */}
       {mobileMenuOpen && (
         <div
           className="fixed inset-0 z-50 flex lg:hidden"
@@ -40,7 +40,7 @@ export function AppShell({ children }: AppShellProps) {
       )}
 
       {/* Main column */}
-      <div className="flex min-h-screen flex-1 flex-col lg:pl-64">
+      <div className="flex min-h-screen flex-1 flex-col lg:pl-60">
         {/* Mobile header */}
         <header className="sticky top-0 z-20 flex items-center justify-between border-b border-border bg-surface/95 px-4 py-3 backdrop-blur-sm lg:hidden">
           <BrandLogo />
@@ -54,31 +54,9 @@ export function AppShell({ children }: AppShellProps) {
           </button>
         </header>
 
-        {/* Quiet desktop utility bar */}
-        <header className="hidden border-b border-border bg-surface/75 px-8 py-3.5 backdrop-blur-sm lg:flex lg:items-center lg:justify-between">
-          <p className="text-xs font-medium text-ink-muted">
-            Practice clinical intuition before your first real patient.
-          </p>
-          <div className="flex items-center gap-3">
-            <span className="rounded-full border border-border bg-canvas px-3 py-1 text-[11px] font-medium text-ink-secondary">
-              Seed Data Mode
-            </span>
-            <span className="rounded-full border border-sage-200 bg-sage-50 px-3 py-1 text-[11px] font-semibold text-sage-700">
-              MVP Complete · Milestones 1–4
-            </span>
-          </div>
-        </header>
-
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
           <div className="mx-auto w-full max-w-6xl">{children}</div>
         </main>
-
-        <footer className="border-t border-border/80 px-4 py-4 sm:px-6 lg:px-8">
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-1 text-xs text-ink-muted sm:flex-row sm:items-center sm:justify-between">
-            <span>Luvia Clinic • By Pegasus Canopy</span>
-            <span>Longitudinal Clinical Training Simulator</span>
-          </div>
-        </footer>
       </div>
     </div>
   );

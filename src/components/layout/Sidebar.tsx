@@ -15,43 +15,17 @@ import type { ComponentType } from "react";
 
 interface NavItem {
   label: string;
-  href?: string;
+  href: string;
   icon: ComponentType<{ className?: string }>;
-  milestoneBadge?: string;
-  description?: string;
 }
 
 const PRIMARY_NAV: NavItem[] = [
-  {
-    label: "Overview",
-    href: "/",
-    icon: LayoutDashboard,
-  },
-  {
-    label: "Client Roster",
-    href: "/clients",
-    icon: Users,
-  },
-  {
-    label: "Calendar",
-    href: "/calendar",
-    icon: CalendarDays,
-  },
-  {
-    label: "Session Room",
-    href: "/session",
-    icon: MessageSquare,
-  },
-  {
-    label: "Practice Room",
-    href: "/practice",
-    icon: Compass,
-  },
-  {
-    label: "Session Notes",
-    href: "/notes",
-    icon: FileText,
-  },
+  { label: "Overview", href: "/", icon: LayoutDashboard },
+  { label: "Clients", href: "/clients", icon: Users },
+  { label: "Calendar", href: "/calendar", icon: CalendarDays },
+  { label: "Sessions", href: "/session", icon: MessageSquare },
+  { label: "Practice", href: "/practice", icon: Compass },
+  { label: "Notes", href: "/notes", icon: FileText },
 ];
 
 interface SidebarProps {
@@ -62,10 +36,10 @@ interface SidebarProps {
 export function BrandLogo() {
   return (
     <div className="flex items-center gap-3">
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-sage-200 bg-sage-50 text-sage-600 shadow-card">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sage-200 bg-sage-50 text-sage-600 shadow-card">
         <svg
-          width="20"
-          height="20"
+          width="18"
+          height="18"
           viewBox="0 0 24 24"
           fill="none"
           aria-hidden="true"
@@ -86,10 +60,10 @@ export function BrandLogo() {
         </svg>
       </div>
       <div className="min-w-0">
-        <p className="font-serif text-[17px] font-semibold leading-tight text-ink">
+        <p className="font-serif text-[16px] font-semibold leading-tight text-ink">
           Luvia Clinic
         </p>
-        <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-ink-muted">
+        <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-ink-muted">
           Pegasus Canopy
         </p>
       </div>
@@ -106,8 +80,8 @@ export function Sidebar({ onNavigate, showCloseButton = false }: SidebarProps) {
   };
 
   return (
-    <aside className="flex h-full w-64 flex-col border-r border-border bg-surface">
-      <div className="flex items-center justify-between border-b border-border px-5 py-5">
+    <aside className="flex h-full w-60 flex-col border-r border-border bg-surface">
+      <div className="flex items-center justify-between border-b border-border/80 px-5 py-5">
         <Link href="/" onClick={onNavigate} className="focus-ring rounded-lg">
           <BrandLogo />
         </Link>
@@ -123,57 +97,38 @@ export function Sidebar({ onNavigate, showCloseButton = false }: SidebarProps) {
         )}
       </div>
 
-      <nav className="flex-1 space-y-7 overflow-y-auto px-3 py-5" aria-label="Main navigation">
-        <div>
-          <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
-            Clinic Workspace
-          </p>
-          <ul className="space-y-1">
-            {PRIMARY_NAV.map((item) => {
-              const Icon = item.icon;
-              const active = item.href ? isActive(item.href) : false;
+      <nav className="flex-1 overflow-y-auto px-3 py-5" aria-label="Main navigation">
+        <ul className="space-y-1">
+          {PRIMARY_NAV.map((item) => {
+            const Icon = item.icon;
+            const active = isActive(item.href);
 
-              return (
-                <li key={item.label}>
-                  <Link
-                    href={item.href ?? "/"}
-                    onClick={onNavigate}
-                    aria-current={active ? "page" : undefined}
-                    className={`focus-ring group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
+            return (
+              <li key={item.label}>
+                <Link
+                  href={item.href}
+                  onClick={onNavigate}
+                  aria-current={active ? "page" : undefined}
+                  className={`focus-ring group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all ${
+                    active
+                      ? "bg-sage-50 text-sage-700 ring-1 ring-inset ring-sage-200/80"
+                      : "text-ink-secondary hover:bg-surface-muted hover:text-ink"
+                  }`}
+                >
+                  <Icon
+                    className={`h-4 w-4 shrink-0 transition-colors ${
                       active
-                        ? "bg-sage-50 text-sage-700 ring-1 ring-inset ring-sage-200/80"
-                        : "text-ink-secondary hover:bg-surface-muted hover:text-ink"
+                        ? "text-sage-600"
+                        : "text-ink-muted group-hover:text-ink-secondary"
                     }`}
-                  >
-                    <Icon
-                      className={`h-4 w-4 shrink-0 transition-colors ${
-                        active
-                          ? "text-sage-600"
-                          : "text-ink-muted group-hover:text-ink-secondary"
-                      }`}
-                    />
-                    <span>{item.label}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+                  />
+                  <span>{item.label}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       </nav>
-
-      <div className="border-t border-border p-4">
-        <div className="rounded-xl border border-sage-200/80 bg-sage-50/45 p-3.5">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-sage-700">
-              MVP Complete · M1–M4
-            </span>
-            <span className="inline-flex h-2 w-2 rounded-full bg-sage-500" />
-          </div>
-          <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
-            All modules active: Roster, Calendar, Session Room, Practice Room, SOAP/DAP Notes &amp; Dashboard.
-          </p>
-        </div>
-      </div>
     </aside>
   );
 }

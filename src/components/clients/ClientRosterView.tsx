@@ -56,18 +56,15 @@ export function ClientRosterView({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by name, archetype, or trigger..."
+            placeholder="Search..."
             className="focus-ring w-full rounded-xl border border-border bg-canvas py-2 pl-9 pr-3 text-sm text-ink placeholder:text-ink-muted"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 text-xs font-medium text-ink-muted">
-            Profile group:
-          </span>
           {(
             [
-              { id: "all", label: "All Clients" },
+              { id: "all", label: "All" },
               { id: "sage", label: "Avoidant" },
               { id: "slate", label: "Guarded" },
             ] as const
