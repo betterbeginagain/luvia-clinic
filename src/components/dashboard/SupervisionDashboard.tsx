@@ -243,22 +243,21 @@ export function SupervisionDashboard({
                     }}
                   />
                   <Legend wrapperStyle={{ fontSize: "12px" }} />
-                  <Line
-                    type="monotone"
-                    dataKey="Nethmi"
-                    stroke="#5A7D6C"
-                    strokeWidth={2.5}
-                    dot={{ r: 4, fill: "#5A7D6C" }}
-                    connectNulls
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="Liam"
-                    stroke="#526675"
-                    strokeWidth={2.5}
-                    dot={{ r: 4, fill: "#526675" }}
-                    connectNulls
-                  />
+                  {clients.map((client, idx) => {
+                    const palette = ["#5A7D6C", "#526675", "#B87D4B", "#7FA087", "#A85E4E"];
+                    const stroke = palette[idx % palette.length];
+                    return (
+                      <Line
+                        key={client.id}
+                        type="monotone"
+                        dataKey={client.name}
+                        stroke={stroke}
+                        strokeWidth={2.5}
+                        dot={{ r: 4, fill: stroke }}
+                        connectNulls
+                      />
+                    );
+                  })}
                 </LineChart>
               </ResponsiveContainer>
             ) : (

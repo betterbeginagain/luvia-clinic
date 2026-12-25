@@ -1,9 +1,11 @@
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PracticeRoomView } from "@/components/practice/PracticeRoomView";
-import { getClients } from "@/lib/clinic-repository";
+import { fetchClientsServer } from "@/lib/clinic-repository-server";
 
-export default function PracticeRoomPage() {
-  const clients = getClients();
+export const dynamic = "force-dynamic";
+
+export default async function PracticeRoomPage() {
+  const clients = await fetchClientsServer();
 
   return (
     <div>

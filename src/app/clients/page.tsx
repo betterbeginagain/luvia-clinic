@@ -1,13 +1,15 @@
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ClientRosterView } from "@/components/clients/ClientRosterView";
 import {
-  getClients,
-  getEvaluatedAppointments,
-} from "@/lib/clinic-repository";
+  fetchClientsServer,
+  fetchEvaluatedAppointmentsServer,
+} from "@/lib/clinic-repository-server";
 
-export default function ClientsPage() {
-  const clients = getClients();
-  const appointments = getEvaluatedAppointments();
+export const dynamic = "force-dynamic";
+
+export default async function ClientsPage() {
+  const clients = await fetchClientsServer();
+  const appointments = await fetchEvaluatedAppointmentsServer(clients);
 
   return (
     <div>

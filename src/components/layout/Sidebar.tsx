@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   LogOut,
   MessageSquare,
+  Shield,
   Users,
   X,
 } from "lucide-react";
@@ -78,19 +79,35 @@ export function Sidebar({ onNavigate, showCloseButton = false }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     const supabase = createSupabaseBrowserClient();
     if (!supabase) return;
 
+    const loadRole = async (userId: string | undefined) => {
+      if (!userId) {
+        setIsAdmin(false);
+        return;
+      }
+      const { data } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", userId)
+        .maybeSingle();
+      setIsAdmin(data?.role === "admin");
+    };
+
     void supabase.auth.getUser().then(({ data }) => {
       setUserEmail(data.user?.email ?? null);
+      void loadRole(data.user?.id);
     });
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       setUserEmail(session?.user?.email ?? null);
+      void loadRole(session?.user?.id);
     });
 
     return () => subscription.unsubscribe();
@@ -158,6 +175,29 @@ export function Sidebar({ onNavigate, showCloseButton = false }: SidebarProps) {
               </li>
             );
           })}
+          {isAdmin && (
+            <li>
+              <Link
+                href="/admin"
+                onClick={onNavigate}
+                aria-current={isActive("/admin") ? "page" : undefined}
+                className={`focus-ring group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all ${
+                  isActive("/admin")
+                    ? "bg-sage-50 text-sage-700 ring-1 ring-inset ring-sage-200/80"
+                    : "text-ink-secondary hover:bg-surface-muted hover:text-ink"
+                }`}
+              >
+                <Shield
+                  className={`h-4 w-4 shrink-0 transition-colors ${
+                    isActive("/admin")
+                      ? "text-sage-600"
+                      : "text-ink-muted group-hover:text-ink-secondary"
+                  }`}
+                />
+                <span>Admin</span>
+              </Link>
+            </li>
+          )}
         </ul>
       </nav>
 

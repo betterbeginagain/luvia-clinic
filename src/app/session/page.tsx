@@ -4,14 +4,16 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { AvatarMark } from "@/components/ui/AvatarMark";
 import { Badge } from "@/components/ui/Badge";
 import {
-  getClients,
-  getEvaluatedAppointments,
-} from "@/lib/clinic-repository";
+  fetchClientsServer,
+  fetchEvaluatedAppointmentsServer,
+} from "@/lib/clinic-repository-server";
 import { formatShortDate } from "@/lib/session-logic";
 
-export default function SessionHubPage() {
-  const clients = getClients();
-  const appointments = getEvaluatedAppointments();
+export const dynamic = "force-dynamic";
+
+export default async function SessionHubPage() {
+  const clients = await fetchClientsServer();
+  const appointments = await fetchEvaluatedAppointmentsServer(clients);
   const clientMap = new Map(clients.map((c) => [c.id, c]));
 
   const unlocked = appointments.filter((slot) => slot.isUnlocked);

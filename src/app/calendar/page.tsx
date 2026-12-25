@@ -1,6 +1,11 @@
 import { PageHeader } from "@/components/layout/PageHeader";
 import { AppointmentCalendarView } from "@/components/calendar/AppointmentCalendarView";
-import { getClients, getRawAppointments } from "@/lib/clinic-repository";
+import {
+  fetchClientsServer,
+  fetchRawAppointmentsServer,
+} from "@/lib/clinic-repository-server";
+
+export const dynamic = "force-dynamic";
 
 interface CalendarPageProps {
   searchParams: Promise<{ client?: string }>;
@@ -10,8 +15,8 @@ export default async function CalendarPage({
   searchParams,
 }: CalendarPageProps) {
   const { client } = await searchParams;
-  const clients = getClients();
-  const appointments = getRawAppointments();
+  const clients = await fetchClientsServer();
+  const appointments = await fetchRawAppointmentsServer(clients);
 
   return (
     <div>

@@ -2,11 +2,16 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { SupervisionDashboard } from "@/components/dashboard/SupervisionDashboard";
-import { getClients, getRawAppointments } from "@/lib/clinic-repository";
+import {
+  fetchClientsServer,
+  fetchRawAppointmentsServer,
+} from "@/lib/clinic-repository-server";
 
-export default function HomePage() {
-  const clients = getClients();
-  const appointments = getRawAppointments();
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const clients = await fetchClientsServer();
+  const appointments = await fetchRawAppointmentsServer(clients);
 
   return (
     <div>

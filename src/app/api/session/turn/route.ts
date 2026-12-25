@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getClientByIdOrSlug } from "@/lib/clinic-repository";
+import { fetchClientByIdOrSlugServer } from "@/lib/clinic-repository-server";
 import { generateClientTurn } from "@/lib/session-engine";
 import type { AITurnResponse, SessionTurnRequest } from "@/types/clinic";
 
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const client = getClientByIdOrSlug(body.clientId);
+  const client = await fetchClientByIdOrSlugServer(body.clientId);
   if (!client) {
     return NextResponse.json(
       { error: `Unknown clientId: ${body.clientId}` },
