@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
 import { CloudSyncBootstrap } from "@/components/auth/CloudSyncBootstrap";
@@ -8,11 +9,36 @@ import { BrandLogo, Sidebar } from "@/components/layout/Sidebar";
 
 interface AppShellProps {
   children: React.ReactNode;
+  guestPreviewExpiresAt?: number | null;
 }
 
-export function AppShell({ children }: AppShellProps) {
+export function AppShell({
+  children,
+  guestPreviewExpiresAt = null,
+}: AppShellProps) {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [minutesLeft, setMinutesLeft] = useState<number | null>(() => {
+    if (!guestPreviewExpiresAt) return null;
+    const diff = Math.ceil((guestPreviewExpiresAt - Date.now()) / 60000);
+    return diff > 0 ? diff : 0;
+  });
+
+  useEffect(() => {
+    if (!guestPreviewExpiresAt) {
+      setMinutesLeft(null);
+      return;
+    }
+
+    const update = () => {
+      const diff = Math.ceil((guestPreviewExpiresAt - Date.now()) / 60000);
+      setMinutesLeft(diff > 0 ? diff : 0);
+    };
+
+    update();
+    const timer = window.setInterval(update, 30000);
+    return () => window.clearInterval(timer);
+  }, [guestPreviewExpiresAt]);
 
   // Full-screen clean canvas for /login
   if (pathname === "/login") {
@@ -51,6 +77,25 @@ export function AppShell({ children }: AppShellProps) {
 
       {/* Main column */}
       <div className="flex min-h-screen flex-1 flex-col lg:pl-60">
+        {/* Slim Guest Preview banner when browsing without an account */}
+        {guestPreviewExpiresAt && (
+          <div className="flex items-center justify-center gap-3 border-b border-amberc-200/80 bg-amberc-50/90 px-4 py-1.5 text-[11px] font-medium text-amberc-600">
+            <span>
+              Guest Preview
+              {minutesLeft !== null && minutesLeft > 0
+                ? ` (${minutesLeft}m)`
+                : ""}{" "}
+              · Sign in to save progress
+            </span>
+            <Link
+              href="/login"
+              className="focus-ring rounded-md border border-amberc-200 bg-surface px-2 py-0.5 text-[10px] font-semibold text-ink hover:bg-canvas"
+            >
+              Sign in
+            </Link>
+          </div>
+        )}
+
         {/* Mobile header */}
         <header className="sticky top-0 z-20 flex items-center justify-between border-b border-border bg-surface/95 px-4 py-3 backdrop-blur-sm lg:hidden">
           <BrandLogo />

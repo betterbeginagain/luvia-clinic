@@ -1,5 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  GUEST_PREVIEW_COOKIE,
+  isGuestAllowedPath,
+  verifyGuestPreviewToken,
+} from "@/lib/guest-preview";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 
 const PUBLIC_PREFIXES = ["/login", "/auth", "/api", "/_next", "/favicon.ico"];
@@ -12,8 +17,8 @@ function isPublicPath(pathname: string): boolean {
 
 /**
  * Refresh the Supabase auth session and guard private workspace routes.
- * When Supabase env vars are absent, requests pass through cleanly so local
- * mode works without configuration.
+ * Supports a signed 20-minute `luvia_guest_preview` cookie for browsing
+ * non-admin routes in read-only/local preview mode.
  */
 export async function updateSession(request: NextRequest) {
   const config = getSupabaseConfig();
@@ -47,6 +52,13 @@ export async function updateSession(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (!user && !isPublicPath(pathname)) {
+    const guestToken = request.cookies.get(GUEST_PREVIEW_COOKIE)?.value;
+    const guestCheck = await verifyGuestPreviewToken(guestToken);
+
+    if (guestCheck.valid && isGuestAllowedPath(pathname)) {
+      return supabaseResponse;
+    }
+
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
     if (pathname !== "/") {
