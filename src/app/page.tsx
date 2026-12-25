@@ -42,7 +42,7 @@ const MILESTONE_STATUS = [
     title: "Practice Room (Environment & Attire)",
     description:
       "2D seating arrangement, desk barrier tracking, and deterministic attire grading.",
-    active: false,
+    active: true,
   },
   {
     id: "M4",
@@ -66,7 +66,7 @@ export default function HomePage() {
       <PageHeader
         eyebrow="Luvia Clinic • By Pegasus Canopy"
         title="Clinical Readiness Workspace"
-        description="Practice clinical intuition before your first real patient. Milestones 1 & 2 are live with client personas, appointment lock logic, expressive 2D avatars, and cross-session memory."
+        description="Practice clinical intuition before your first real patient. Milestones 1–3 are live with client personas, appointment lock logic, expressive 2D avatars, cross-session memory, and the Practice Room."
         action={
           <div className="flex flex-wrap gap-2">
             <Link
@@ -306,11 +306,11 @@ export default function HomePage() {
               Build Roadmap
             </h2>
             <p className="text-xs text-ink-secondary">
-              Built one milestone at a time — Practice Room (M3) and handwritten
-              note uploads (M4) are next.
+              Built one milestone at a time — handwritten session notes (M4) are
+              next.
             </p>
           </div>
-          <Badge variant="sage">Milestone 2 Active</Badge>
+          <Badge variant="sage">Milestone 3 Active</Badge>
         </div>
 
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">

@@ -42,15 +42,14 @@ const PRIMARY_NAV: NavItem[] = [
     href: "/session",
     icon: MessageSquare,
   },
+  {
+    label: "Practice Room",
+    href: "/practice",
+    icon: Compass,
+  },
 ];
 
 const UPCOMING_NAV: NavItem[] = [
-  {
-    label: "Practice Room",
-    icon: Compass,
-    milestoneBadge: "M3",
-    description: "2D seating & attire setup",
-  },
   {
     label: "Session Notes",
     icon: FileText,
@@ -199,12 +198,12 @@ export function Sidebar({ onNavigate, showCloseButton = false }: SidebarProps) {
         <div className="rounded-xl border border-border bg-canvas p-3.5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-sage-700">
-              Milestone 2
+              Milestone 3
             </span>
             <span className="inline-flex h-2 w-2 rounded-full bg-sage-500" />
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
-            Session Room active: expressive 2D avatars, structured AI turn API &amp; cross-session summaries.
+            Practice Room active: 2D SVG drag-and-drop floorplan, attire cards &amp; deterministic setup grading.
           </p>
         </div>
       </div>

@@ -1,11 +1,13 @@
 import type {
   AppointmentSlot,
   ClinicalSessionSummary,
+  PersistedPracticeSetup,
   PersistedSessionState,
 } from "@/types/clinic";
 
 const STORAGE_PREFIX = "luvia-clinic:session:v1:";
 const CALENDAR_OVERRIDES_KEY = "luvia-clinic:calendar-overrides:v1";
+const PRACTICE_PREFIX = "luvia-clinic:practice:v1:";
 
 export interface CalendarOverride {
   baseStatus?: AppointmentSlot["baseStatus"];
@@ -162,4 +164,63 @@ export function applyLocalOverridesToAppointments(
       summaryId: session?.summary?.id ?? slot.summaryId,
     };
   });
+}
+
+/** Save latest Practice Room setup score and layout per client. */
+export function savePracticeSetup(record: PersistedPracticeSetup): void {
+  if (!isBrowser()) return;
+  try {
+    window.localStorage.setItem(
+      `${PRACTICE_PREFIX}${record.clientId}`,
+      JSON.stringify(record)
+    );
+  } catch {
+    // Ignore storage quota errors in local preview mode.
+  }
+}
+
+/** Load latest Practice Room setup and score for a specific client. */
+export function loadPracticeSetup(
+  clientId: string
+): PersistedPracticeSetup | null {
+  if (!isBrowser()) return null;
+  try {
+    const raw = window.localStorage.getItem(`${PRACTICE_PREFIX}${clientId}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as PersistedPracticeSetup;
+    return parsed && parsed.clientId === clientId ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Load all saved Practice Room setups (for Overview/Dashboard metrics). */
+export function loadAllPracticeSetups(): PersistedPracticeSetup[] {
+  if (!isBrowser()) return [];
+  const results: PersistedPracticeSetup[] = [];
+  try {
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const key = window.localStorage.key(i);
+      if (!key || !key.startsWith(PRACTICE_PREFIX)) continue;
+      const raw = window.localStorage.getItem(key);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw) as PersistedPracticeSetup;
+      if (parsed && parsed.clientId) {
+        results.push(parsed);
+      }
+    }
+  } catch {
+    return [];
+  }
+  return results;
+}
+
+/** Clear saved Practice Room setup for a client. */
+export function clearPracticeSetup(clientId: string): void {
+  if (!isBrowser()) return;
+  try {
+    window.localStorage.removeItem(`${PRACTICE_PREFIX}${clientId}`);
+  } catch {
+    // Ignore storage errors.
+  }
 }

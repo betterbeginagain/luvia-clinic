@@ -255,3 +255,101 @@ export interface PersistedSessionState {
   updatedAt: string;
 }
 
+/** Practice Room (Milestone 3) geometry & deterministic feedback types. */
+export type RoomItemId =
+  | "therapistChair"
+  | "clientChair"
+  | "desk"
+  | "door"
+  | "plant";
+
+export interface RoomPoint {
+  x: number;
+  y: number;
+}
+
+export interface RoomChairNode extends RoomPoint {
+  /** Facing angle in degrees (0 = right, 90 = down, 180 = left, 270 = up). */
+  rotation: number;
+}
+
+export interface RoomDeskNode extends RoomPoint {
+  width: number;
+  height: number;
+  rotation: number;
+}
+
+export type RoomWall = "top" | "right" | "bottom" | "left";
+
+export interface RoomDoorNode extends RoomPoint {
+  wall: RoomWall;
+}
+
+export interface PracticeRoomLayout {
+  therapistChair: RoomChairNode;
+  clientChair: RoomChairNode;
+  desk: RoomDeskNode;
+  door: RoomDoorNode;
+  plant: RoomPoint;
+}
+
+export interface PracticeRoomMetrics {
+  /** Offset from direct eye-contact alignment (0° = face-to-face confrontational, 45° = open, 90° = side-by-side). */
+  seatingAngleDegrees: number;
+  /** Semantic angle between chair facing vectors: 180° = face-to-face, 90°–135° = open angled, 0° = parallel. */
+  facingAlignmentDegrees: number;
+  distanceMeters: number;
+  hasDeskBarrier: boolean;
+  doorVisibleFromClientSeat: boolean;
+  plantNearSeating: boolean;
+}
+
+export type AttireCueLevel = "low" | "balanced" | "high" | "excessive";
+
+export interface PracticeAttireOption {
+  id: AttirePresetId;
+  label: string;
+  subtitle: string;
+  description: string;
+  professionalism: AttireCueLevel;
+  warmth: AttireCueLevel;
+  boundaries: AttireCueLevel;
+  cueSummary: string;
+}
+
+export interface PracticeFeedbackItem {
+  id: string;
+  category:
+    | "seating"
+    | "distance"
+    | "barrier"
+    | "sightline"
+    | "attire"
+    | "atmosphere";
+  status: "strength" | "watch" | "risk";
+  title: string;
+  explanation: string;
+  impactLabel: string;
+}
+
+export interface PracticeSetupEvaluation {
+  clientId: string;
+  environmentScore: number;
+  attireScore: number;
+  overallScore: number;
+  readinessLabel: "Strong Fit" | "Needs Adjustment" | "High Guard Risk";
+  metrics: PracticeRoomMetrics;
+  items: PracticeFeedbackItem[];
+  evaluatedAt: string;
+}
+
+/** Saved latest room setup score per client in session-storage.ts. */
+export interface PersistedPracticeSetup {
+  clientId: string;
+  layout: PracticeRoomLayout;
+  attirePreset: AttirePresetId;
+  evaluation: PracticeSetupEvaluation;
+  updatedAt: string;
+}
+
+

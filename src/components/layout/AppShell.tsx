@@ -64,7 +64,7 @@ export function AppShell({ children }: AppShellProps) {
               Seed Data Mode
             </span>
             <span className="rounded-full border border-sage-200 bg-sage-50 px-3 py-1 text-[11px] font-semibold text-sage-700">
-              Milestone 2 · Session Room Active
+              Milestone 3 · Practice Room Active
             </span>
           </div>
         </header>
