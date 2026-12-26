@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { fetchClientByIdOrSlugServer } from "@/lib/clinic-repository-server";
 import { generateClinicalSummary } from "@/lib/session-engine";
+import { canUseLiveLlm } from "@/lib/supabase/session-access";
 import type { SessionSummaryRequest } from "@/types/clinic";
 
 /**
@@ -60,15 +61,21 @@ export async function POST(request: Request) {
   };
 
   try {
-    const { summary, provider } = await generateClinicalSummary(
+    const allowLiveLlm = await canUseLiveLlm();
+    const { summary, provider, fallbackReason } = await generateClinicalSummary(
       client,
-      normalizedRequest
+      normalizedRequest,
+      { allowLiveLlm }
     );
+    const headers: Record<string, string> = {
+      "X-Luvia-Provider": provider,
+    };
+    if (fallbackReason) {
+      headers["X-Luvia-Fallback"] = fallbackReason;
+    }
     return NextResponse.json(summary, {
       status: 200,
-      headers: {
-        "X-Luvia-Provider": provider,
-      },
+      headers,
     });
   } catch {
     return NextResponse.json(

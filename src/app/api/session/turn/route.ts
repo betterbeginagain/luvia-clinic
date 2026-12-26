@@ -1,12 +1,17 @@
 import { NextResponse } from "next/server";
 import { fetchClientByIdOrSlugServer } from "@/lib/clinic-repository-server";
 import { generateClientTurn } from "@/lib/session-engine";
+import { canUseLiveLlm } from "@/lib/supabase/session-access";
 import type { AITurnResponse, SessionTurnRequest } from "@/types/clinic";
 
 /**
  * POST /api/session/turn
- * Returns strictly structured AITurnResponse JSON matching PROJECT_BRIEF.md:
+ * Safe hybrid LLM endpoint returning strict AITurnResponse JSON:
  * { reply, trustDelta, newTrustScore, emotionalState, unlockedTier, internalThought }
+ *
+ * - Guest Preview sessions always run on the local simulator (no API quota used).
+ * - Signed-in users call Gemini when GEMINI_API_KEY is set, with automatic
+ *   429 / timeout / error fallback to the local simulator.
  */
 export async function POST(request: Request) {
   let body: Partial<SessionTurnRequest>;
@@ -19,7 +24,11 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!body.clientId || typeof body.message !== "string" || !body.message.trim()) {
+  if (
+    !body.clientId ||
+    typeof body.message !== "string" ||
+    !body.message.trim()
+  ) {
     return NextResponse.json(
       { error: "clientId and a non-empty message are required." },
       { status: 400 }
@@ -55,7 +64,13 @@ export async function POST(request: Request) {
   };
 
   try {
-    const { turn, provider } = await generateClientTurn(client, normalizedRequest);
+    const allowLiveLlm = await canUseLiveLlm();
+    const { turn, provider, fallbackReason } = await generateClientTurn(
+      client,
+      normalizedRequest,
+      { allowLiveLlm }
+    );
+
     const payload: AITurnResponse = {
       reply: turn.reply,
       trustDelta: turn.trustDelta,
@@ -65,12 +80,14 @@ export async function POST(request: Request) {
       internalThought: turn.internalThought,
     };
 
-    return NextResponse.json(payload, {
-      status: 200,
-      headers: {
-        "X-Luvia-Provider": provider,
-      },
-    });
+    const headers: Record<string, string> = {
+      "X-Luvia-Provider": provider,
+    };
+    if (fallbackReason) {
+      headers["X-Luvia-Fallback"] = fallbackReason;
+    }
+
+    return NextResponse.json(payload, { status: 200, headers });
   } catch {
     return NextResponse.json(
       { error: "Failed to generate client response." },
